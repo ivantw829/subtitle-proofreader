@@ -165,6 +165,9 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
 .listbar input[type=search] { flex: 1 1 120px; min-width: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
 #warn { display: none; background: var(--typo-soft); color: var(--text); padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--line); }
 #warn.show { display: block; }
+.media-warn { background: var(--typo-soft); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.55; }
+.media-warn b { color: var(--typo); }
+.media-warn code { font: 12px ui-monospace, Menlo, monospace; user-select: all; word-break: break-all; }
 #warn summary { cursor: pointer; font-weight: 600; color: var(--typo); }
 #warn ul { margin: 6px 0 0; padding-left: 18px; max-height: 140px; overflow: auto; }
 #list { flex: 1; overflow-y: auto; }
@@ -227,6 +230,7 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
       <div class="placeholder">把影片或音訊檔拖進視窗，或點上方「影音」選擇檔案<br>檔案只在你的瀏覽器裡播放，不會上傳</div>
     </div>
     <div class="audio-line" id="audioLine" hidden></div>
+    <div class="media-warn" id="mediaWarn" hidden></div>
     <div class="timeline" id="timeline" title="點擊跳到該位置；色塊是待確認句"><div class="ph" id="ph"></div></div>
     <div class="controls">
       <button class="btn small toggle on" id="btnLoop" title="循環播放目前這句">循環本句</button>
@@ -493,6 +497,24 @@ function loadMedia(f) {
   setPill('#pMedia', f.name);
   video.playbackRate = speed;
   video.addEventListener('loadedmetadata', () => { renderMarkers(); if (S.focus >= 0) seekTo(segment(S.focus)[0]); }, { once: true });
+  checkVbrMp3(f);
+}
+
+/* VBR MP3 只能靠檔頭的粗略目錄跳轉，瀏覽器跳到的位置會差好幾秒，和字幕時間對不上 */
+async function checkVbrMp3(f) {
+  const box = $('#mediaWarn'); box.hidden = true;
+  if (!/\.mp3$/i.test(f.name) && f.type !== 'audio/mpeg') return;
+  const b = new Uint8Array(await f.slice(0, 256 * 1024).arrayBuffer());
+  let i = 0;
+  if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) // ID3v2
+    i = 10 + ((b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127)) + (b[5] & 0x10 ? 10 : 0);
+  while (i < b.length - 1 && !(b[i] === 0xFF && (b[i + 1] & 0xE0) === 0xE0)) i++;
+  const head = String.fromCharCode(...b.subarray(i, i + 64));
+  if (!/Xing|VBRI/.test(head)) return; // "Info" 是 CBR，沒有這個問題
+  const out = f.name.replace(/\.mp3$/i, '') + '.m4a';
+  box.innerHTML = `<b>這個 MP3 是可變位元率（VBR）</b>，瀏覽器在裡面跳轉會不準，長音檔可能差好幾秒，看起來像時間軸飄移。<br>
+    建議先轉成 M4A 再載入（音質幾乎不變）：<br><code>ffmpeg -i "${esc(f.name)}" -vn -c:a aac -b:a 192k "${esc(out)}"</code>`;
+  box.hidden = false;
 }
 
 function loadSRT(name, text) {
