@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>字幕校對</title>
+  <rect width="512" height="512" rx="112" fill="#ffffff"/>
+  <g fill="#1d1d1f">
+    <rect x="104" y="156" width="304" height="44" rx="22"/>
+    <rect x="104" y="264" width="128" height="44" rx="22"/>
+  </g>
+  <path d="M276 298 l36 36 l76 -84" fill="none" stroke="#1d1d1f" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
