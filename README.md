@@ -7,7 +7,7 @@
 ## 適合的工作流程
 
 1. 用 whisper 在本機產生 SRT。
-2. 把 SRT（和音訊）交給 Claude、Gemini 等 AI，請它依 [待確認 JSON 格式](docs/json-format.md) 列出可能有錯的句子。提示詞可以在網頁上按「下載 AI 提示詞」取得。
+2. 把 SRT（和音訊）交給 Claude、Gemini 等 AI，請它依 [待確認 JSON 格式](docs/json-format.md) 列出可能有錯的句子。提示詞可以在網頁上按「複製 AI 提示詞」或「下載」取得。
 3. 打開本工具，載入影音、SRT、JSON，逐句校對。
 4. 匯出 `原檔名.corrected.srt`。
 

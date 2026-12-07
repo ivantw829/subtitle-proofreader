@@ -114,6 +114,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(3
 .seg button { border: 0; background: var(--panel); padding: 3px 8px; font-size: 12px; border-right: 1px solid var(--line); }
 .seg button:last-child { border-right: 0; }
 .seg button.on { background: var(--accent); color: var(--accent-text); }
+.prompt-btns button { padding: 3px 10px; }
+.prompt-btns button:hover { background: var(--panel2); }
 .toggle.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
 /* ---------- editor ---------- */
@@ -210,7 +212,7 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
   <label class="pill" id="pMedia"><b>影音</b><span>選擇檔案</span><input type="file" accept="video/*,audio/*,.mkv,.m4a,.flac"></label>
   <label class="pill" id="pSrt"><b>SRT</b><span>選擇檔案</span><input type="file" accept=".srt"></label>
   <label class="pill" id="pJson"><b>待確認 JSON</b><span>選擇檔案</span><input type="file" accept=".json,application/json,.txt"></label>
-  <button class="btn small" id="btnPrompt" title="下載給 Claude／Gemini 產生待確認 JSON 用的提示詞">下載 AI 提示詞</button>
+  <span class="seg prompt-btns"><button id="btnCopyPrompt" title="複製給 Claude／Gemini 產生待確認 JSON 用的提示詞">複製 AI 提示詞</button><button id="btnPrompt" title="下載成 .txt 檔">下載</button></span>
   <div class="spacer"></div>
   <div class="progress"><span id="progText">—</span><div class="bar"><i id="progBar"></i></div></div>
   <button class="btn" id="btnRemain" disabled title="匯出還沒處理完的待確認項目（同樣的 JSON 格式）">匯出未處理</button>
@@ -254,7 +256,7 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
         <div class="drops">
           <div><b>影片或音訊</b>：mp4、mov、mp3、m4a、wav…</div>
           <div><b>SRT 字幕</b>：whisper 產生的原始字幕</div>
-          <div><b>待確認 JSON</b>：AI 標出需要人工聽的句子（<a href="#" class="dl-prompt">下載 AI 提示詞</a>）</div>
+          <div><b>待確認 JSON</b>：AI 標出需要人工聽的句子（AI 提示詞：<a href="#" class="cp-prompt">複製</a>／<a href="#" class="dl-prompt">下載</a>）</div>
         </div>
       </div>
     </div>
@@ -1015,8 +1017,25 @@ const AI_PROMPT = `你是中文字幕校對助手。附件是 whisper 自動產�
 }
 `;
 function downloadPrompt(e) { e?.preventDefault(); download('字幕待確認-AI提示詞.txt', AI_PROMPT, 'text/plain;charset=utf-8'); toast('已下載提示詞，連同 SRT 一起交給 AI'); }
+async function copyPrompt(e) {
+  e?.preventDefault();
+  try { await navigator.clipboard.writeText(AI_PROMPT); }
+  catch (_) {
+    // file:// or older browsers may block the async clipboard API
+    const ta = document.createElement('textarea');
+    ta.value = AI_PROMPT; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy'); ta.remove();
+    if (!ok) { toast('複製失敗，請改用「下載」'); return; }
+  }
+  toast('已複製提示詞，貼給 AI 時記得附上 SRT');
+}
 $('#btnPrompt').onclick = downloadPrompt;
-document.addEventListener('click', e => { if (e.target.closest('.dl-prompt')) downloadPrompt(e); });
+$('#btnCopyPrompt').onclick = copyPrompt;
+document.addEventListener('click', e => {
+  if (e.target.closest('.dl-prompt')) downloadPrompt(e);
+  else if (e.target.closest('.cp-prompt')) copyPrompt(e);
+});
 
 window.subproof = { handleFiles, buildSRT, parseSRT, state: S }; // for debugging / automated tests
 </script>
