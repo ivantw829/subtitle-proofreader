@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字幕校對</title>
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --panel2: #f0efeb; --text: #1d1d1f; --muted: #6b6b70; --line: #e2e0da;
+  --accent: #2f6fde; --accent-soft: #e6eefc; --accent-text: #ffffff;
+  --typo: #d9801a; --typo-soft: #fdf1e1; --unclear: #d64545; --unclear-soft: #fbe7e7;
+  --done: #2f9e5b; --done-soft: #e3f4ea; --edited: #7a5bd6;
+  --ins: #d3f0db; --ins-text: #15663a; --del: #f9dada; --del-text: #a12a2a; --tgt: #fff1b8;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1d1d20; --panel2: #27272b; --text: #ececef; --muted: #9a9aa2; --line: #333339;
+    --accent: #6b9cff; --accent-soft: #1f2a44; --accent-text: #0d1424;
+    --typo: #f0a64a; --typo-soft: #3a2c17; --unclear: #ff6b6b; --unclear-soft: #3d1f22;
+    --done: #4cc47f; --done-soft: #17321f; --edited: #a68cff;
+    --ins: #1d3d28; --ins-text: #8be0a8; --del: #4a2427; --del-text: #ff9c9c; --tgt: #4a4020;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+kbd {
+  font: 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2px 5px; border-radius: 4px;
+  border: 1px solid var(--line); background: var(--panel2); color: var(--muted); white-space: nowrap;
+}
+
+/* ---------- header ---------- */
+header {
+  display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line);
+  background: var(--panel); flex-wrap: wrap;
+}
+header h1 { font-size: 16px; margin: 0 6px 0 0; font-weight: 650; letter-spacing: .02em; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+  border: 1px dashed var(--line); background: var(--panel2); cursor: pointer; max-width: 260px; font-size: 13px;
+}
+.pill:hover { border-color: var(--accent); }
+.pill b { font-weight: 600; color: var(--muted); }
+.pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill.ok { border-style: solid; border-color: var(--done); background: var(--done-soft); }
+.pill.ok b { color: var(--done); }
+.pill input { display: none; }
+.spacer { flex: 1; }
+.progress { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.bar { width: 120px; height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--done); transition: width .2s; }
+.btn {
+  border: 1px solid var(--line); background: var(--panel); padding: 6px 12px; border-radius: 8px;
+  display: inline-flex; align-items: center; gap: 6px; font-size: 13px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.small { padding: 3px 8px; font-size: 12px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- layout ---------- */
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); min-height: 0; }
+#left { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; border-right: 1px solid var(--line); }
+#left > * { flex-shrink: 0; }
+#right { display: flex; flex-direction: column; min-height: 0; }
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  main { grid-template-columns: 1fr; }
+  #left { border-right: 0; overflow: visible; }
+  #right { min-height: 70vh; }
+}
+
+/* ---------- player ---------- */
+.player { background: #000; border-radius: var(--radius); overflow: hidden; position: relative; }
+.player video { display: block; width: 100%; max-height: 46vh; background: #000; }
+.player.audio { background: var(--panel); border: 1px solid var(--line); }
+.player.audio video { height: 54px; max-height: none; background: transparent; }
+.player.empty { aspect-ratio: 16/6; display: grid; place-items: center; background: var(--panel2); border: 1px dashed var(--line); }
+.player.empty video { display: none; }
+.player .placeholder { color: var(--muted); font-size: 13px; text-align: center; padding: 16px; }
+.player:not(.empty) .placeholder { display: none; }
+.overlay {
+  position: absolute; left: 0; right: 0; bottom: 52px; text-align: center; pointer-events: none; padding: 0 24px;
+}
+.overlay span {
+  display: inline-block; background: rgba(0,0,0,.72); color: #fff; padding: 3px 10px; border-radius: 4px;
+  font-size: 18px; line-height: 1.4; white-space: pre-wrap;
+}
+.overlay:empty, .overlay span:empty { display: none; }
+.player.audio .overlay, .player.empty .overlay { display: none; }
+.audio-line { font-size: 16px; min-height: 1.6em; text-align: center; color: var(--text); white-space: pre-wrap; }
+.audio-line:empty::before { content: " "; }
+
+.timeline { position: relative; height: 18px; background: var(--panel2); border-radius: 4px; cursor: pointer; overflow: hidden; }
+.timeline .mk { position: absolute; top: 3px; bottom: 3px; width: 3px; border-radius: 1px; margin-left: -1px; }
+.timeline .mk.typo { background: var(--typo); } .timeline .mk.unclear { background: var(--unclear); } .timeline .mk.done { background: var(--done); }
+.timeline .mk.cur { top: 0; bottom: 0; width: 5px; margin-left: -2px; outline: 2px solid var(--text); }
+.timeline .ph { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+
+.controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.controls label { display: inline-flex; align-items: center; gap: 4px; }
+.controls input[type=number] { width: 52px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); padding: 3px 8px; font-size: 12px; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--accent); color: var(--accent-text); }
+.toggle.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- editor ---------- */
+.editor { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+.editor.blank { color: var(--muted); text-align: center; padding: 28px 16px; }
+.ed-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.ed-head .num { font-weight: 700; font-size: 15px; }
+.ed-head .when { color: var(--muted); font: 12px ui-monospace, Menlo, monospace; }
+.ed-head .pos { margin-left: auto; color: var(--muted); font-size: 12px; }
+.badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.badge.typo { background: var(--typo-soft); color: var(--typo); }
+.badge.unclear { background: var(--unclear-soft); color: var(--unclear); }
+.badge.done { background: var(--done-soft); color: var(--done); }
+.badge.edited { background: var(--accent-soft); color: var(--edited); }
+.ctx { color: var(--muted); font-size: 13px; padding: 2px 2px; white-space: pre-wrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx small { font: 11px ui-monospace, Menlo, monospace; margin-right: 6px; opacity: .8; }
+.rv { border-left: 3px solid var(--unclear); padding: 6px 0 6px 12px; margin: 10px 0; }
+.rv.typo { border-color: var(--typo); }
+.rv .note { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.cmp { display: grid; grid-template-columns: 40px 1fr auto; gap: 4px 8px; align-items: baseline; font-size: 15px; }
+.cmp .lab { font-size: 12px; color: var(--muted); }
+.cmp .txt { white-space: pre-wrap; word-break: break-all; }
+.cmp .none { color: var(--muted); font-size: 13px; font-style: italic; }
+del { background: var(--del); color: var(--del-text); text-decoration: line-through; text-decoration-thickness: 1px; border-radius: 2px; }
+ins { background: var(--ins); color: var(--ins-text); text-decoration: none; border-radius: 2px; }
+mark.tgt { background: var(--tgt); color: inherit; border-radius: 2px; padding: 0 1px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { border: 1px solid var(--line); background: var(--panel2); border-radius: 8px; padding: 4px 10px; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.chip:hover { border-color: var(--accent); }
+.chip.on { border-color: var(--accent); background: var(--accent-soft); }
+textarea#edText {
+  width: 100%; min-height: 64px; resize: vertical; margin: 10px 0 4px; padding: 10px 12px; font-size: 18px; line-height: 1.5;
+  border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg);
+}
+textarea#edText:focus { outline: none; border-color: var(--accent); background: var(--panel); }
+.times { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0 4px; font-size: 13px; }
+.trow { display: inline-flex; align-items: center; gap: 4px; }
+.trow .lab { color: var(--muted); margin-right: 2px; }
+.tin { width: 112px; font: 13px ui-monospace, Menlo, monospace; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.tin.bad { border-color: var(--unclear); color: var(--unclear); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+.actions .spacer { flex: 1; }
+
+/* ---------- list ---------- */
+.listbar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+.listbar .count { color: var(--muted); font-size: 12px; margin-left: auto; }
+.listbar input[type=search] { flex: 1 1 120px; min-width: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+#warn { display: none; background: var(--typo-soft); color: var(--text); padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--line); }
+#warn.show { display: block; }
+#warn summary { cursor: pointer; font-weight: 600; color: var(--typo); }
+#warn ul { margin: 6px 0 0; padding-left: 18px; max-height: 140px; overflow: auto; }
+#list { flex: 1; overflow-y: auto; }
+.row {
+  display: grid; grid-template-columns: 4px 38px 62px 1fr auto; gap: 0 8px; align-items: start; padding: 7px 12px 7px 0;
+  border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14px;
+}
+.row:hover { background: var(--panel2); }
+.row .st { align-self: stretch; }
+.row.typo .st { background: var(--typo); } .row.unclear .st { background: var(--unclear); } .row.done .st { background: var(--done); }
+.row.typo { background: color-mix(in srgb, var(--typo-soft) 55%, transparent); }
+.row.unclear { background: color-mix(in srgb, var(--unclear-soft) 55%, transparent); }
+.row .rn { color: var(--muted); font-size: 12px; text-align: right; padding-top: 2px; }
+.row .rt { color: var(--muted); font: 12px ui-monospace, Menlo, monospace; padding-top: 3px; }
+.row .rx { white-space: pre-wrap; word-break: break-all; }
+.row .rm { font-size: 11px; color: var(--edited); padding-top: 3px; }
+.row.focus { background: var(--accent-soft) !important; box-shadow: inset 3px 0 0 var(--accent); }
+.row.playing .rt { color: var(--accent); font-weight: 700; }
+.row.hide { display: none; }
+.empty-list { padding: 32px 24px; color: var(--muted); text-align: center; }
+.empty-list .drops { display: grid; gap: 10px; margin: 18px auto 0; max-width: 360px; text-align: left; }
+.empty-list .drops div { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; background: var(--panel); }
+.empty-list .drops b { color: var(--text); }
+
+/* ---------- misc ---------- */
+#drop { position: fixed; inset: 0; background: color-mix(in srgb, var(--accent) 18%, transparent); border: 3px dashed var(--accent); display: none; place-items: center; z-index: 50; font-size: 22px; font-weight: 650; color: var(--accent); }
+#drop.show { display: grid; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 8px; opacity: 0; transition: .2s; pointer-events: none; z-index: 60; font-size: 13px; }
+#toast.show { opacity: 1; transform: translateX(-50%); }
+#helpBtn { position: fixed; right: 16px; bottom: 16px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); font-weight: 700; box-shadow: var(--shadow); z-index: 20; }
+#help { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; place-items: center; z-index: 70; padding: 16px; }
+#help.show { display: grid; }
+#help .card { background: var(--panel); border-radius: 12px; padding: 20px 24px; max-width: 520px; width: 100%; max-height: 90vh; overflow: auto; }
+#help h2 { margin: 0 0 12px; font-size: 16px; }
+#help table { border-collapse: collapse; width: 100%; font-size: 13px; }
+#help td { padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+#help td:first-child { white-space: nowrap; width: 1%; padding-right: 14px; }
+#help p { color: var(--muted); font-size: 12px; margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>字幕校對</h1>
+  <label class="pill" id="pMedia"><b>影音</b><span>選擇檔案</span><input type="file" accept="video/*,audio/*,.mkv,.m4a,.flac"></label>
+  <label class="pill" id="pSrt"><b>SRT</b><span>選擇檔案</span><input type="file" accept=".srt"></label>
+  <label class="pill" id="pJson"><b>待確認 JSON</b><span>選擇檔案</span><input type="file" accept=".json,application/json,.txt"></label>
+  <div class="spacer"></div>
+  <div class="progress"><span id="progText">—</span><div class="bar"><i id="progBar"></i></div></div>
+  <button class="btn" id="btnRemain" disabled title="匯出還沒處理完的待確認項目（同樣的 JSON 格式）">匯出未處理</button>
+  <button class="btn primary" id="btnExport" disabled>匯出 SRT</button>
+</header>
+
+<main>
+  <section id="left">
+    <div class="player empty" id="player">
+      <video id="video" controls preload="auto" playsinline></video>
+      <div class="overlay" id="overlay"></div>
+      <div class="placeholder">把影片或音訊檔拖進視窗，或點上方「影音」選擇檔案<br>檔案只在你的瀏覽器裡播放，不會上傳</div>
+    </div>
+    <div class="audio-line" id="audioLine" hidden></div>
+    <div class="timeline" id="timeline" title="點擊跳到該位置；色塊是待確認句"><div class="ph" id="ph"></div></div>
+    <div class="controls">
+      <button class="btn small toggle on" id="btnLoop" title="循環播放目前這句">循環本句</button>
+      <label>前留白 <input type="number" id="pre" step="0.1" min="0" value="0.5"> 秒</label>
+      <label>後留白 <input type="number" id="post" step="0.1" min="0" value="0.3"> 秒</label>
+      <label><input type="checkbox" id="autoplay" checked> 選句時自動播放</label>
+      <span class="seg" id="speeds"></span>
+    </div>
+    <div class="editor blank" id="editor">載入 SRT 和待確認 JSON 後，這裡會顯示目前要校對的句子。</div>
+  </section>
+
+  <section id="right">
+    <div class="listbar">
+      <span class="seg" id="filters">
+        <button data-f="all" class="on">全部</button>
+        <button data-f="review">待確認</button>
+        <button data-f="pending">未處理</button>
+        <button data-f="edited">已修改</button>
+      </span>
+      <input type="search" id="search" placeholder="搜尋字幕">
+      <span class="count" id="count"></span>
+    </div>
+    <div id="warn"></div>
+    <div id="list">
+      <div class="empty-list">
+        把三個檔案一起拖進視窗即可開始（順序不拘）
+        <div class="drops">
+          <div><b>影片或音訊</b>：mp4、mov、mp3、m4a、wav…</div>
+          <div><b>SRT 字幕</b>：whisper 產生的原始字幕</div>
+          <div><b>待確認 JSON</b>：AI 標出需要人工聽的句子（格式見 docs/json-format.md）</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<button id="helpBtn" title="快捷鍵（?）">?</button>
+<div id="help"><div class="card" id="helpCard"></div></div>
+<div id="drop">放開以載入檔案</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   字幕校對 — single-file subtitle proofreading tool
+   ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const ALT = isMac ? '⌥' : 'Alt+';
+const MOD = isMac ? '⌘' : 'Ctrl+';
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+const S = {
+  cues: [],          // {num, start, end, text, o:{start,end,text}, reviews:[], done}
+  focus: -1,
+  srtName: '',
+  key: '',
+  pendingItems: null,
+  unmatched: [],
+  filter: 'all',
+  query: '',
+  loop: true,
+};
+
+const video = $('#video');
+
+/* ---------------- utils ---------------- */
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function toast(msg, ms = 2200) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms);
+}
+function hash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(16); }
+function parseTime(v) {
+  if (typeof v === 'number') return v;
+  if (v == null) return NaN;
+  const m = String(v).trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[,.](\d{1,3}))?$/);
+  if (!m) { const n = parseFloat(v); return isNaN(n) ? NaN : n; }
+  return (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) + (m[4] ? +m[4].padEnd(3, '0') / 1000 : 0);
+}
+function fmt(t) {
+  t = Math.max(0, t); let ms = Math.round(t * 1000);
+  const h = Math.floor(ms / 3600000); ms -= h * 3600000;
+  const m = Math.floor(ms / 60000); ms -= m * 60000;
+  const s = Math.floor(ms / 1000); ms -= s * 1000;
+  const p = (n, w = 2) => String(n).padStart(w, '0');
+  return `${p(h)}:${p(m)}:${p(s)},${p(ms, 3)}`;
+}
+function fmtShort(t) {
+  t = Math.max(0, t); const m = Math.floor(t / 60); const s = t - m * 60;
+  return `${m}:${s.toFixed(1).padStart(4, '0')}`;
+}
+const round3 = t => Math.round(t * 1000) / 1000;
+
+/* ---------------- parsing ---------------- */
+function parseSRT(text) {
+  text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const out = [];
+  for (const block of text.split(/\n[ \t]*\n/)) {
+    const lines = block.split('\n').filter((l, i, a) => !(l.trim() === '' && (i === 0 || i === a.length - 1)));
+    const ti = lines.findIndex(l => l.includes('-->'));
+    if (ti < 0) continue;
+    const [a, b] = lines[ti].split('-->').map(s => parseTime(s.trim().split(/\s+/)[0]));
+    if (isNaN(a) || isNaN(b)) continue;
+    const n = ti > 0 ? parseInt(lines[ti - 1], 10) : NaN;
+    const body = lines.slice(ti + 1).join('\n').trim();
+    out.push({ num: isNaN(n) ? out.length + 1 : n, start: a, end: b, text: body });
+  }
+  return out;
+}
+function buildSRT() {
+  return S.cues.filter(c => c.text.trim() !== '')
+    .map((c, i) => `${i + 1}\n${fmt(c.start)} --> ${fmt(c.end)}\n${c.text.trim()}\n`).join('\n');
+}
+function extractJSON(text) {
+  text = text.replace(/^﻿/, '');
+  try { return JSON.parse(text); } catch (_) {}
+  // AI often wraps JSON in ``` fences or adds prose — grab the outermost {...} or [...]
+  const a = Math.min(...['{', '['].map(c => { const i = text.indexOf(c); return i < 0 ? Infinity : i; }));
+  const b = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'));
+  if (a < Infinity && b > a) return JSON.parse(text.slice(a, b + 1));
+  throw new Error('不是有效的 JSON');
+}
+
+/* ---------------- text diff / similarity ---------------- */
+function lcsTable(a, b) {
+  const t = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+  return t;
+}
+function similarity(x, y) {
+  const a = Array.from(x.replace(/\s/g, '')), b = Array.from(y.replace(/\s/g, ''));
+  if (!a.length || !b.length) return 0;
+  if (a.length * b.length > 250000) return x === y ? 1 : 0;
+  return lcsTable(a, b)[0][0] / Math.max(a.length, b.length);
+}
+function diff(x, y) {
+  const a = Array.from(x), b = Array.from(y);
+  if (a.length * b.length > 250000) return null;
+  const t = lcsTable(a, b), ops = [];
+  let i = 0, j = 0;
+  const push = (k, ch) => { const l = ops[ops.length - 1]; if (l && l.k === k) l.s += ch; else ops.push({ k, s: ch }); };
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { push('=', a[i]); i++; j++; }
+    else if (t[i + 1][j] >= t[i][j + 1]) push('-', a[i++]);
+    else push('+', b[j++]);
+  }
+  while (i < a.length) push('-', a[i++]);
+  while (j < b.length) push('+', b[j++]);
+  return ops;
+}
+function diffHTML(from, to, side) {
+  const ops = diff(from, to);
+  if (!ops) return esc(side === 'from' ? from : to);
+  return ops.map(o => o.k === '=' ? esc(o.s)
+    : o.k === '-' ? (side === 'from' ? `<del>${esc(o.s)}</del>` : '')
+    : (side === 'to' ? `<ins>${esc(o.s)}</ins>` : '')).join('');
+}
+function markTarget(text, target) {
+  if (!target) return esc(text);
+  const i = text.indexOf(target);
+  if (i < 0) return esc(text);
+  return esc(text.slice(0, i)) + `<mark class="tgt">${esc(target)}</mark>` + esc(text.slice(i + target.length));
+}
+
+/* ---------------- review items ---------------- */
+function normItem(it) {
+  const arr = v => Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]);
+  return {
+    type: String(it.type || '').toLowerCase() === 'typo' ? 'typo' : 'unclear',
+    note: it.note || it.reason || '',
+    target: it.target || '',
+    candidates: arr(it.candidates).map(String).filter(s => s.trim() !== ''),
+    suggestion: it.suggestion || '',
+    original: it.original || '',
+    cur: it.target || '',
+  };
+}
+function matchItem(it) {
+  const idxRaw = it.index ?? it.id ?? it.seq;
+  const idx = idxRaw == null ? -1 : S.cues.findIndex(c => c.num === parseInt(idxRaw, 10));
+  const orig = it.original || '';
+  const ok = (i, th) => !orig || similarity(orig, S.cues[i].text) >= th;
+  if (idx >= 0 && ok(idx, 0.5)) return idx;
+
+  const st = parseTime(it.start), en = parseTime(it.end);
+  let byTime = -1;
+  if (!isNaN(st)) {
+    const e2 = isNaN(en) ? st + 0.5 : en;
+    let best = -Infinity;
+    S.cues.forEach((c, i) => {
+      const ov = Math.min(c.end, e2) - Math.max(c.start, st);
+      const score = ov > 0 ? ov : -Math.abs(c.start - st);
+      if (score > best) { best = score; byTime = i; }
+    });
+    if (best < -3) byTime = -1;
+    if (byTime >= 0 && ok(byTime, 0.4)) return byTime;
+  }
+  if (orig) {
+    let best = 0, bi = -1;
+    S.cues.forEach((c, i) => { const s = similarity(orig, c.text); if (s > best) { best = s; bi = i; } });
+    if (best >= 0.6) return bi;
+  }
+  if (idx >= 0) return idx;
+  return byTime;
+}
+function applyItems(items) {
+  S.cues.forEach(c => { c.reviews = []; c.done = false; });
+  S.unmatched = [];
+  for (const it of items) {
+    if (!it || typeof it !== 'object') continue;
+    const i = matchItem(it);
+    if (i < 0) S.unmatched.push(it); else S.cues[i].reviews.push(normItem(it));
+  }
+  const n = items.length - S.unmatched.length;
+  toast(`已載入 ${n} 個待確認項目` + (S.unmatched.length ? `，${S.unmatched.length} 個對不上` : ''));
+}
+
+/* ---------------- persistence ---------------- */
+function save() {
+  if (!S.key) return;
+  clearTimeout(save._t);
+  save._t = setTimeout(saveNow, 300);
+}
+function saveNow() {
+  clearTimeout(save._t); save._t = null;
+  if (!S.key) return;
+  {
+    try {
+      localStorage.setItem(S.key, JSON.stringify({
+        v: 1, savedAt: Date.now(), focus: S.focus, unmatched: S.unmatched,
+        cues: S.cues.map(c => ({ n: c.num, s: c.start, e: c.end, t: c.text, o: c.o, r: c.reviews, d: c.done })),
+      }));
+    } catch (e) { console.warn('save failed', e); }
+  }
+}
+function loadSaved(key) {
+  try { const d = JSON.parse(localStorage.getItem(key) || 'null'); return d && d.v === 1 ? d : null; } catch (_) { return null; }
+}
+
+/* ---------------- loading ---------------- */
+const MEDIA_EXT = /\.(mp4|m4v|mov|webm|mkv|ogv|mp3|m4a|aac|wav|flac|ogg|oga|opus)$/i;
+async function handleFiles(files) {
+  files = Array.from(files);
+  const rank = f => /\.srt$/i.test(f.name) ? 0 : /\.(json|txt)$/i.test(f.name) ? 1 : 2;
+  files.sort((a, b) => rank(a) - rank(b));
+  for (const f of files) {
+    if (/\.srt$/i.test(f.name)) loadSRT(f.name, await f.text());
+    else if (/\.(json|txt)$/i.test(f.name)) loadJSON(f.name, await f.text());
+    else if (MEDIA_EXT.test(f.name) || /^(video|audio)\//.test(f.type)) loadMedia(f);
+    else toast(`不認得的檔案類型：${f.name}`);
+  }
+}
+function setPill(id, name) { const p = $(id); p.classList.add('ok'); p.querySelector('span').textContent = name; p.title = name; }
+
+function loadMedia(f) {
+  if (video.src) URL.revokeObjectURL(video.src);
+  video.src = URL.createObjectURL(f);
+  const audio = /^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|flac|ogg|oga|opus)$/i.test(f.name);
+  const p = $('#player'); p.classList.remove('empty'); p.classList.toggle('audio', audio);
+  $('#audioLine').hidden = !audio;
+  setPill('#pMedia', f.name);
+  video.playbackRate = speed;
+  video.addEventListener('loadedmetadata', () => { renderMarkers(); if (S.focus >= 0) seekTo(segment(S.focus)[0]); }, { once: true });
+}
+
+function loadSRT(name, text) {
+  const parsed = parseSRT(text);
+  if (!parsed.length) { toast('這個 SRT 裡讀不到字幕'); return; }
+  S.srtName = name;
+  S.key = 'subproof:' + name + ':' + hash(text);
+  const saved = loadSaved(S.key);
+  let restored = false;
+  if (saved && confirm(`找到「${name}」上次的校對進度（${new Date(saved.savedAt).toLocaleString()}）。\n要接著上次的進度嗎？\n\n按「取消」會從原始字幕重新開始。`)) {
+    S.cues = saved.cues.map(c => ({ num: c.n, start: c.s, end: c.e, text: c.t, o: c.o, reviews: c.r || [], done: !!c.d }));
+    S.unmatched = saved.unmatched || [];
+    S.focus = Math.min(saved.focus ?? -1, S.cues.length - 1);
+    restored = true;
+    if (S.cues.some(c => c.reviews.length)) setPill('#pJson', '已從上次進度還原');
+  } else {
+    S.cues = parsed.map(c => ({ ...c, o: { start: c.start, end: c.end, text: c.text }, reviews: [], done: false }));
+    S.unmatched = []; S.focus = -1;
+  }
+  setPill('#pSrt', name);
+  if (S.pendingItems) {
+    const hasReviews = S.cues.some(c => c.reviews.length);
+    if (!restored || !hasReviews || confirm('已載入的待確認 JSON 要取代上次進度裡的待確認清單嗎？\n（文字修改會保留）')) applyItems(S.pendingItems);
+    S.pendingItems = null;
+  }
+  afterDataChange();
+  if (S.focus < 0) { const n = nextPending(-1); if (n >= 0) focusCue(n, { play: false }); }
+  else focusCue(S.focus, { play: false });
+}
+
+function loadJSON(name, text) {
+  let d;
+  try { d = extractJSON(text); } catch (e) { toast(`JSON 讀取失敗：${e.message}`, 4000); return; }
+  const items = Array.isArray(d) ? d : (d.items || d.reviews || d.list || []);
+  if (!Array.isArray(items)) { toast('JSON 裡找不到 items 陣列', 4000); return; }
+  setPill('#pJson', name);
+  if (!S.cues.length) { S.pendingItems = items; toast(`已讀取 ${items.length} 個待確認項目，載入 SRT 後套用`); return; }
+  if (S.cues.some(c => c.reviews.length) && !confirm('要用這份 JSON 取代目前的待確認清單嗎？\n（文字修改會保留，「已完成」狀態會重設）')) return;
+  applyItems(items);
+  afterDataChange();
+  const n = nextPending(-1); if (n >= 0) focusCue(n, { play: false });
+}
+
+/* ---------------- status helpers ---------------- */
+const isReview = c => c.reviews.length > 0;
+const isEdited = c => c.text !== c.o.text || Math.abs(c.start - c.o.start) > 1e-4 || Math.abs(c.end - c.o.end) > 1e-4;
+function status(c) {
+  if (isReview(c)) return c.done ? 'done' : (c.reviews.some(r => r.type === 'unclear') ? 'unclear' : 'typo');
+  return '';
+}
+function nextPending(from, dir = 1) {
+  const n = S.cues.length;
+  for (let k = 1; k <= n; k++) {
+    const i = ((from + dir * k) % n + n) % n;
+    if (isReview(S.cues[i]) && !S.cues[i].done) return i;
+  }
+  return -1;
+}
+function nextReview(from, dir) {
+  for (let i = from + dir; i >= 0 && i < S.cues.length; i += dir) if (isReview(S.cues[i])) return i;
+  return -1;
+}
+function segment(i) {
+  const c = S.cues[i];
+  const pre = Math.max(0, parseFloat($('#pre').value) || 0), post = Math.max(0, parseFloat($('#post').value) || 0);
+  return [Math.max(0, c.start - pre), c.end + post];
+}
+
+/* ---------------- rendering: list ---------------- */
+function rowHTML(c, i) {
+  const st = status(c);
+  return `<div class="row ${st}${i === S.focus ? ' focus' : ''}" data-i="${i}">
+    <span class="st"></span><span class="rn">${c.num}</span><span class="rt">${fmtShort(c.start)}</span>
+    <span class="rx">${esc(c.text) || '<i style="opacity:.5">（空白，匯出時會刪除）</i>'}</span>
+    <span class="rm">${isEdited(c) ? '已修改' : ''}</span></div>`;
+}
+function renderList() {
+  const list = $('#list');
+  if (!S.cues.length) return;
+  list.innerHTML = S.cues.map(rowHTML).join('');
+  applyFilter();
+}
+function updateRow(i) {
+  const old = $(`#list .row[data-i="${i}"]`);
+  if (!old) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = rowHTML(S.cues[i], i);
+  const nu = tmp.firstElementChild;
+  if (old.classList.contains('playing')) nu.classList.add('playing');
+  old.replaceWith(nu);
+  applyFilterRow(nu);
+}
+function passFilter(c) {
+  const f = S.filter;
+  if (f === 'review' && !isReview(c)) return false;
+  if (f === 'pending' && !(isReview(c) && !c.done)) return false;
+  if (f === 'edited' && !isEdited(c)) return false;
+  if (S.query && !c.text.toLowerCase().includes(S.query) && !c.o.text.toLowerCase().includes(S.query)) return false;
+  return true;
+}
+function applyFilterRow(row) { const i = +row.dataset.i; row.classList.toggle('hide', !passFilter(S.cues[i]) && i !== S.focus); }
+function applyFilter() {
+  let shown = 0;
+  document.querySelectorAll('#list .row').forEach(r => { applyFilterRow(r); if (!r.classList.contains('hide')) shown++; });
+  $('#count').textContent = S.cues.length ? `${shown} / ${S.cues.length} 句` : '';
+}
+function renderProgress() {
+  const rv = S.cues.filter(isReview), done = rv.filter(c => c.done).length;
+  const edited = S.cues.filter(isEdited).length;
+  $('#progText').textContent = rv.length ? `已處理 ${done} / ${rv.length}　修改 ${edited} 句` : (S.cues.length ? `修改 ${edited} 句` : '—');
+  $('#progBar').style.width = rv.length ? (done / rv.length * 100) + '%' : '0';
+  $('#btnExport').disabled = !S.cues.length;
+  $('#btnRemain').disabled = !rv.length || done === rv.length;
+}
+function renderWarn() {
+  const w = $('#warn');
+  if (!S.unmatched.length) { w.classList.remove('show'); w.innerHTML = ''; return; }
+  w.classList.add('show');
+  w.innerHTML = `<details><summary>有 ${S.unmatched.length} 個待確認項目對不到字幕（序號、時間、原文都找不到相符的句子）</summary><ul>${
+    S.unmatched.map(it => `<li>#${esc(it.index ?? '?')} ${esc(it.start ?? '')} ${esc(it.original || it.suggestion || '')}${it.note ? '（' + esc(it.note) + '）' : ''}</li>`).join('')
+  }</ul></details>`;
+}
+function renderMarkers() {
+  const tl = $('#timeline');
+  tl.querySelectorAll('.mk').forEach(m => m.remove());
+  const d = video.duration || (S.cues.length ? S.cues[S.cues.length - 1].end : 0);
+  if (!d) return;
+  const frag = document.createDocumentFragment();
+  S.cues.forEach((c, i) => {
+    if (!isReview(c)) return;
+    const m = document.createElement('div');
+    m.className = 'mk ' + status(c) + (i === S.focus ? ' cur' : '');
+    m.style.left = (c.start / d * 100) + '%'; m.dataset.i = i;
+    m.title = `#${c.num} ${c.text}`;
+    frag.appendChild(m);
+  });
+  tl.appendChild(frag);
+}
+function afterDataChange() { renderList(); renderProgress(); renderWarn(); renderMarkers(); save(); }
+
+/* ---------------- rendering: editor ---------------- */
+function renderEditor() {
+  const ed = $('#editor');
+  if (S.focus < 0 || !S.cues[S.focus]) { ed.className = 'editor blank'; ed.textContent = '從右側清單點一句開始校對。'; return; }
+  const i = S.focus, c = S.cues[i], st = status(c);
+  const rv = S.cues.filter(isReview), pos = rv.indexOf(c);
+  const prev = S.cues[i - 1], next = S.cues[i + 1];
+  let chipNo = 0;
+  const reviews = c.reviews.map((r, ri) => {
+    const sug = r.suggestion;
+    const origHTML = sug ? diffHTML(c.o.text, sug, 'from') : markTarget(c.o.text, r.target);
+    const chips = r.candidates.map((w, ci) => {
+      chipNo++;
+      const k = chipNo <= 9 ? `<kbd>${ALT}${chipNo}</kbd>` : '';
+      return `<button class="chip${r.cur === w && c.text.includes(w) ? ' on' : ''}" data-r="${ri}" data-c="${ci}">${k}${esc(w)}</button>`;
+    }).join('');
+    return `<div class="rv ${r.type}">
+      <div class="note"><span class="badge ${r.type}">${r.type === 'typo' ? '疑似錯字' : '需要聽'}</span> ${esc(r.note)}${r.target ? `　可疑處：<mark class="tgt">${esc(r.target)}</mark>` : ''}</div>
+      <div class="cmp">
+        <span class="lab">原句</span><span class="txt">${origHTML}</span><span></span>
+        <span class="lab">建議</span>${sug ? `<span class="txt">${diffHTML(c.o.text, sug, 'to')}</span><button class="btn small" data-sug="${ri}">採用 <kbd>${ALT}A</kbd></button>`
+          : `<span class="none">AI 沒有把握，請直接聽</span><span></span>`}
+      </div>
+      ${chips ? `<div class="chips">${chips}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  ed.className = 'editor';
+  ed.innerHTML = `
+    <div class="ed-head">
+      <span class="num">#${c.num}</span>
+      ${st ? `<span class="badge ${st}">${st === 'done' ? '已處理' : st === 'typo' ? '疑似錯字' : '需要聽'}</span>` : ''}
+      ${isEdited(c) ? '<span class="badge edited">已修改</span>' : ''}
+      <span class="when">${fmt(c.start)} → ${fmt(c.end)}</span>
+      <span class="pos">${pos >= 0 ? `待確認 ${pos + 1} / ${rv.length}` : ''}</span>
+    </div>
+    ${prev ? `<div class="ctx"><small>上一句</small>${esc(prev.text)}</div>` : ''}
+    ${reviews}
+    <textarea id="edText" spellcheck="false" rows="2">${esc(c.text)}</textarea>
+    ${next ? `<div class="ctx"><small>下一句</small>${esc(next.text)}</div>` : ''}
+    <div class="times">
+      <span class="trow"><span class="lab">開始</span><input class="tin" id="tStart" value="${fmt(c.start)}">
+        <button class="btn small" data-nudge="start,-0.1">−0.1</button><button class="btn small" data-nudge="start,0.1">+0.1</button>
+        <button class="btn small" data-set="start" title="把目前播放位置設為開始（${ALT}[）">設為播放點</button></span>
+      <span class="trow"><span class="lab">結束</span><input class="tin" id="tEnd" value="${fmt(c.end)}">
+        <button class="btn small" data-nudge="end,-0.1">−0.1</button><button class="btn small" data-nudge="end,0.1">+0.1</button>
+        <button class="btn small" data-set="end" title="把目前播放位置設為結束（${ALT}]）">設為播放點</button></span>
+    </div>
+    <div class="actions">
+      <button class="btn small" id="btnRevert" ${isEdited(c) ? '' : 'disabled'}>還原原句 <kbd>${ALT}Z</kbd></button>
+      <button class="btn small" id="btnReplay">重播本句 <kbd>${ALT}R</kbd></button>
+      <span class="spacer"></span>
+      ${isReview(c) && c.done ? `<button class="btn small" id="btnUndone">改回未處理</button>` : ''}
+      <button class="btn primary" id="btnDone">${isReview(c) ? '完成，下一個' : '下一個待確認'} <kbd style="background:transparent;color:inherit;border-color:currentColor">${MOD}↵</kbd></button>
+    </div>`;
+  validateTimes();
+}
+function refreshEditorBits() {
+  // light update while typing: badges / revert button / chip state without rebuilding textarea
+  const c = S.cues[S.focus]; if (!c) return;
+  const rb = $('#btnRevert'); if (rb) rb.disabled = !isEdited(c);
+  document.querySelectorAll('#editor .chip').forEach(b => {
+    const r = c.reviews[+b.dataset.r], w = r.candidates[+b.dataset.c];
+    b.classList.toggle('on', r.cur === w && c.text.includes(w));
+  });
+  const head = $('#editor .ed-head');
+  if (head) {
+    const has = head.querySelector('.badge.edited');
+    if (isEdited(c) && !has) head.querySelector('.when').insertAdjacentHTML('beforebegin', '<span class="badge edited">已修改</span>');
+    if (!isEdited(c) && has) has.remove();
+  }
+}
+function validateTimes() {
+  const c = S.cues[S.focus]; if (!c) return;
+  const bad = !(c.end > c.start);
+  $('#tStart')?.classList.toggle('bad', bad); $('#tEnd')?.classList.toggle('bad', bad);
+}
+
+/* ---------------- actions ---------------- */
+function focusCue(i, { play } = {}) {
+  if (i < 0 || i >= S.cues.length) return;
+  const prev = S.focus; S.focus = i;
+  if (prev >= 0) updateRow(prev);
+  updateRow(i);
+  $(`#list .row[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest' });
+  renderEditor(); renderMarkers(); save();
+  const ta = $('#edText');
+  if (ta) { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  if (play ?? $('#autoplay').checked) playSegment();
+  else if (hasMedia()) seekTo(segment(i)[0]);
+}
+const hasMedia = () => !!video.currentSrc;
+function seekTo(t) { if (hasMedia()) { video.currentTime = Math.max(0, t); lastT = video.currentTime; } }
+function playSegment() {
+  if (!hasMedia() || S.focus < 0) return;
+  seekTo(segment(S.focus)[0]);
+  video.play().catch(() => {});
+}
+function togglePlay() {
+  if (!hasMedia()) { toast('還沒有載入影音檔'); return; }
+  if (video.paused) {
+    if (S.focus >= 0 && S.loop) {
+      const [lo, hi] = segment(S.focus);
+      if (video.currentTime < lo - 0.05 || video.currentTime >= hi) seekTo(lo);
+    }
+    video.play().catch(() => {});
+  } else video.pause();
+}
+function setText(v, { rerender = false } = {}) {
+  const c = S.cues[S.focus]; if (!c) return;
+  c.text = v;
+  const ta = $('#edText'); if (ta && ta.value !== v) ta.value = v;
+  updateRow(S.focus); renderProgress(); save();
+  if (rerender) renderEditor(); else refreshEditorBits();
+}
+function applyCandidate(ri, ci) {
+  const c = S.cues[S.focus]; const r = c?.reviews[ri]; if (!r) return;
+  const w = r.candidates[ci]; if (w == null) return;
+  const ta = $('#edText');
+  let text = c.text, pos;
+  if (r.cur && text.includes(r.cur)) {
+    pos = text.indexOf(r.cur);
+    text = text.slice(0, pos) + w + text.slice(pos + r.cur.length);
+  } else {
+    const s = ta ? ta.selectionStart : text.length, e = ta ? ta.selectionEnd : text.length;
+    pos = s; text = text.slice(0, s) + w + text.slice(e);
+  }
+  r.cur = w;
+  setText(text);
+  if (ta) { ta.focus(); ta.setSelectionRange(pos, pos + w.length); }
+}
+function chipByNumber(n) {
+  const c = S.cues[S.focus]; if (!c) return;
+  let k = 0;
+  for (let ri = 0; ri < c.reviews.length; ri++)
+    for (let ci = 0; ci < c.reviews[ri].candidates.length; ci++)
+      if (++k === n) return applyCandidate(ri, ci);
+}
+function applySuggestion(ri) {
+  const c = S.cues[S.focus]; if (!c) return;
+  const r = ri != null ? c.reviews[ri] : c.reviews.find(r => r.suggestion);
+  if (!r || !r.suggestion) { toast('這句沒有 AI 建議'); return; }
+  setText(r.suggestion);
+}
+function revert() {
+  const c = S.cues[S.focus]; if (!c) return;
+  c.text = c.o.text; c.start = c.o.start; c.end = c.o.end;
+  c.reviews.forEach(r => r.cur = r.target);
+  updateRow(S.focus); renderProgress(); renderEditor(); save();
+  $('#edText')?.focus();
+}
+function setTime(which, t) {
+  const c = S.cues[S.focus]; if (!c || isNaN(t)) return;
+  c[which] = round3(Math.max(0, t));
+  const inp = $(which === 'start' ? '#tStart' : '#tEnd'); if (inp) inp.value = fmt(c[which]);
+  validateTimes(); updateRow(S.focus); renderProgress(); refreshEditorBits(); renderMarkers(); save();
+  $('#editor .when') && ($('#editor .when').textContent = `${fmt(c.start)} → ${fmt(c.end)}`);
+  // let the user hear the boundary they just moved
+  if (hasMedia()) {
+    seekTo(which === 'start' ? c.start : Math.max(c.start, c.end - 1.2));
+    video.play().catch(() => {});
+  }
+}
+function nudge(which, d) { const c = S.cues[S.focus]; if (c) setTime(which, c[which] + d); }
+function setFromPlayhead(which) {
+  if (!hasMedia()) { toast('還沒有載入影音檔'); return; }
+  const t = video.currentTime;
+  setTime(which, t);
+}
+function doneAndNext() {
+  const c = S.cues[S.focus];
+  if (c && isReview(c) && !c.done) { c.done = true; updateRow(S.focus); renderProgress(); save(); }
+  const n = nextPending(S.focus);
+  if (n < 0) { renderEditor(); renderMarkers(); toast('🎉 所有待確認項目都處理完了，可以匯出 SRT'); return; }
+  focusCue(n);
+}
+function navReview(dir) {
+  const n = nextReview(S.focus, dir);
+  if (n < 0) { toast(dir > 0 ? '已經是最後一個待確認句' : '已經是第一個待確認句'); return; }
+  focusCue(n);
+}
+let speed = 1;
+function setSpeed(v) {
+  speed = v; video.playbackRate = v;
+  document.querySelectorAll('#speeds button').forEach(b => b.classList.toggle('on', +b.dataset.s === v));
+}
+function stepSpeed(d) { const i = SPEEDS.indexOf(speed); setSpeed(SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, i + d))]); toast(`播放速度 ${speed}×`, 900); }
+function toggleLoop() { S.loop = !S.loop; $('#btnLoop').classList.toggle('on', S.loop); toast(S.loop ? '循環本句：開' : '循環本句：關', 900); }
+
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportSRT() {
+  const pending = S.cues.filter(c => isReview(c) && !c.done).length;
+  if (pending && !confirm(`還有 ${pending} 個待確認項目沒處理，仍要匯出嗎？`)) return;
+  const bad = S.cues.findIndex(c => !(c.end > c.start));
+  if (bad >= 0 && !confirm(`#${S.cues[bad].num} 的結束時間早於開始時間，仍要匯出嗎？`)) return;
+  download(S.srtName.replace(/\.srt$/i, '') + '.corrected.srt', buildSRT(), 'application/x-subrip;charset=utf-8');
+}
+function exportRemaining() {
+  const items = [];
+  S.cues.forEach(c => {
+    if (!isReview(c) || c.done) return;
+    c.reviews.forEach(r => items.push({
+      index: c.num, start: fmt(c.start), end: fmt(c.end), original: c.text,
+      target: r.target, suggestion: r.suggestion, candidates: r.candidates, type: r.type, note: r.note,
+    }));
+  });
+  download(S.srtName.replace(/\.srt$/i, '') + '.remaining.json', JSON.stringify({ version: 1, items }, null, 2), 'application/json');
+}
+
+/* ---------------- playback loop ---------------- */
+let lastT = 0;
+function tick() {
+  if (hasMedia()) {
+    const t = video.currentTime;
+    if (S.loop && !video.paused && S.focus >= 0) {
+      const [lo, hi] = segment(S.focus);
+      // only wrap when playback ran past the end naturally (not after a manual seek elsewhere)
+      if (t >= hi && lastT >= lo - 0.3 && lastT < hi + 0.3) { video.currentTime = lo; }
+    }
+    lastT = video.currentTime;
+    const d = video.duration;
+    if (d) $('#ph').style.left = (t / d * 100) + '%';
+    updateNowPlaying(t);
+  }
+  requestAnimationFrame(tick);
+}
+let nowIdx = -1;
+function updateNowPlaying(t) {
+  let idx = -1;
+  for (let i = 0; i < S.cues.length; i++) { const c = S.cues[i]; if (t >= c.start && t < c.end) { idx = i; break; } }
+  const txt = idx >= 0 ? S.cues[idx].text : '';
+  const ov = $('#overlay');
+  if (ov.dataset.t !== txt) { ov.dataset.t = txt; ov.innerHTML = txt ? `<span>${esc(txt)}</span>` : ''; $('#audioLine').textContent = txt; }
+  if (idx !== nowIdx) {
+    $(`#list .row[data-i="${nowIdx}"]`)?.classList.remove('playing');
+    $(`#list .row[data-i="${idx}"]`)?.classList.add('playing');
+    nowIdx = idx;
+  }
+}
+
+/* ---------------- events ---------------- */
+document.querySelectorAll('.pill input').forEach(inp => inp.addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; }));
+$('#btnExport').onclick = exportSRT;
+$('#btnRemain').onclick = exportRemaining;
+$('#btnLoop').onclick = toggleLoop;
+$('#speeds').innerHTML = SPEEDS.map(s => `<button data-s="${s}" class="${s === 1 ? 'on' : ''}">${s}×</button>`).join('');
+$('#speeds').onclick = e => { const b = e.target.closest('button'); if (b) setSpeed(+b.dataset.s); };
+$('#filters').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.filter = b.dataset.f;
+  document.querySelectorAll('#filters button').forEach(x => x.classList.toggle('on', x === b));
+  applyFilter();
+};
+$('#search').oninput = e => { S.query = e.target.value.trim().toLowerCase(); applyFilter(); };
+$('#list').onclick = e => { const r = e.target.closest('.row'); if (r) focusCue(+r.dataset.i, { play: true }); };
+$('#timeline').onclick = e => {
+  const mk = e.target.closest('.mk');
+  if (mk) { focusCue(+mk.dataset.i, { play: true }); return; }
+  if (!hasMedia() || !video.duration) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  seekTo((e.clientX - r.left) / r.width * video.duration);
+};
+['#pre', '#post'].forEach(s => $(s).addEventListener('change', () => { try { localStorage.setItem('subproof:prefs', JSON.stringify({ pre: $('#pre').value, post: $('#post').value, autoplay: $('#autoplay').checked })); } catch (_) {} }));
+$('#autoplay').addEventListener('change', () => $('#pre').dispatchEvent(new Event('change')));
+try { const p = JSON.parse(localStorage.getItem('subproof:prefs') || 'null'); if (p) { $('#pre').value = p.pre; $('#post').value = p.post; $('#autoplay').checked = p.autoplay; } } catch (_) {}
+
+const ed = $('#editor');
+ed.addEventListener('input', e => { if (e.target.id === 'edText') setText(e.target.value); });
+ed.addEventListener('change', e => {
+  if (e.target.id === 'tStart' || e.target.id === 'tEnd') {
+    const t = parseTime(e.target.value), which = e.target.id === 'tStart' ? 'start' : 'end';
+    if (isNaN(t)) { toast('時間格式應為 00:01:02,300'); e.target.value = fmt(S.cues[S.focus][which]); return; }
+    setTime(which, t);
+  }
+});
+ed.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.classList.contains('chip')) applyCandidate(+b.dataset.r, +b.dataset.c);
+  else if (b.dataset.sug != null) applySuggestion(+b.dataset.sug);
+  else if (b.dataset.nudge) { const [w, d] = b.dataset.nudge.split(','); nudge(w, +d); }
+  else if (b.dataset.set) setFromPlayhead(b.dataset.set);
+  else if (b.id === 'btnRevert') revert();
+  else if (b.id === 'btnReplay') playSegment();
+  else if (b.id === 'btnDone') doneAndNext();
+  else if (b.id === 'btnUndone') { const c = S.cues[S.focus]; c.done = false; updateRow(S.focus); renderProgress(); renderEditor(); renderMarkers(); save(); }
+});
+
+document.addEventListener('keydown', e => {
+  const inField = /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName);
+  if ($('#help').classList.contains('show')) { if (e.key === 'Escape' || e.key === '?') { $('#help').classList.remove('show'); e.preventDefault(); } return; }
+  if (e.isComposing || e.keyCode === 229) return; // IME composing (注音/倉頡): never steal keys
+  const k = e.code;
+  const go = fn => { e.preventDefault(); e.stopPropagation(); fn(); };
+
+  if (e.key === 'Escape') return go(togglePlay);
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') return go(doneAndNext);
+  if (e.altKey && !e.ctrlKey && !e.metaKey) {
+    if (k === 'ArrowDown') return go(() => navReview(1));
+    if (k === 'ArrowUp') return go(() => navReview(-1));
+    if (k === 'ArrowLeft') return go(() => nudge(e.shiftKey ? 'end' : 'start', -0.1));
+    if (k === 'ArrowRight') return go(() => nudge(e.shiftKey ? 'end' : 'start', 0.1));
+    if (k === 'KeyR') return go(playSegment);
+    if (k === 'KeyA') return go(() => applySuggestion());
+    if (k === 'KeyZ') return go(revert);
+    if (k === 'KeyL') return go(toggleLoop);
+    if (k === 'Comma') return go(() => stepSpeed(-1));
+    if (k === 'Period') return go(() => stepSpeed(1));
+    if (k === 'BracketLeft') return go(() => setFromPlayhead('start'));
+    if (k === 'BracketRight') return go(() => setFromPlayhead('end'));
+    const m = k.match(/^Digit([1-9])$/); if (m) return go(() => chipByNumber(+m[1]));
+  }
+  if (!inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key === '?') return go(() => $('#help').classList.add('show'));
+    if (e.key === ' ') return go(togglePlay);
+    if (e.key === 'ArrowDown' || e.key === 'j') return go(() => focusCue(Math.min(S.cues.length - 1, S.focus + 1)));
+    if (e.key === 'ArrowUp' || e.key === 'k') return go(() => focusCue(Math.max(0, S.focus - 1)));
+    if (e.key === 'Enter' && S.focus >= 0) return go(() => $('#edText')?.focus());
+  }
+}, true);
+
+$('#helpBtn').onclick = () => $('#help').classList.add('show');
+$('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.remove('show'); };
+$('#helpCard').innerHTML = `<h2>快捷鍵</h2><table>${[
+  ['Esc', '播放 / 暫停'],
+  [`${MOD}Enter`, '完成這句，跳到下一個未處理的待確認句'],
+  [`${ALT}↓ / ${ALT}↑`, '下一個 / 上一個待確認句'],
+  [`${ALT}R`, '從本句開頭重播'],
+  [`${ALT}A`, '採用 AI 整句建議'],
+  [`${ALT}1 ~ ${ALT}9`, '套用第 N 個候選詞（再按另一個可切換）'],
+  [`${ALT}Z`, '還原成 whisper 原句與原時間'],
+  [`${ALT}[ / ${ALT}]`, '把目前播放位置設為本句開始 / 結束'],
+  [`${ALT}← / ${ALT}→`, '開始時間 −0.1 / +0.1 秒'],
+  [`${ALT}⇧← / ${ALT}⇧→`, '結束時間 −0.1 / +0.1 秒'],
+  [`${ALT}L`, '循環本句 開 / 關'],
+  [`${ALT}, / ${ALT}.`, '放慢 / 加快播放速度'],
+  ['↑ ↓ 或 j k', '（不在輸入框時）上一句 / 下一句'],
+  ['Space', '（不在輸入框時）播放 / 暫停'],
+].map(([a, b]) => `<tr><td><kbd>${a}</kbd></td><td>${b}</td></tr>`).join('')}</table>
+<p>快捷鍵在文字框裡也能用。打注音等輸入法選字時不會觸發。進度自動存在這個瀏覽器裡，下次載入同一份 SRT 會詢問是否接續。字幕文字清空的句子，匯出時會刪除。</p>`;
+
+/* drag & drop anywhere */
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { if (e.dataTransfer?.types?.includes('Files')) { dragDepth++; $('#drop').classList.add('show'); } });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#drop').classList.remove('show'); } });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('#drop').classList.remove('show'); if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
+window.addEventListener('beforeunload', saveNow);
+document.addEventListener('visibilitychange', saveNow);
+
+requestAnimationFrame(tick);
+window.subproof = { handleFiles, buildSRT, parseSRT, state: S }; // for debugging / automated tests
+</script>
+</body>
+</html>

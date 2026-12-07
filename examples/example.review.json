@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "index": 2,
+      "start": "00:00:04,432",
+      "end": "00:00:08,454",
+      "original": "今天我們要聊的是自閉症內群的成人就業。",
+      "target": "內群",
+      "candidates": ["類群", "光譜"],
+      "suggestion": "",
+      "type": "unclear",
+      "note": "專有名詞，聽不出是「類群」還是「光譜」"
+    },
+    {
+      "index": 4,
+      "start": "00:00:14,262",
+      "end": "00:00:17,376",
+      "original": "其實成年之後，挑戰才剛開始。",
+      "target": "",
+      "candidates": [],
+      "suggestion": "",
+      "type": "unclear",
+      "note": "開頭可能有字被切掉，時間軸疑似太晚開始"
+    },
+    {
+      "index": 5,
+      "start": "00:00:17,976",
+      "end": "00:00:22,008",
+      "original": "我們邀請到大公舍的理事長來分享經驗。",
+      "target": "大公舍",
+      "candidates": ["大公社"],
+      "suggestion": "我們邀請到大公社的理事長來分享經驗。",
+      "type": "typo",
+      "note": "組織名稱，應為「大公社」"
+    },
+    {
+      "index": 99,
+      "start": "00:00:22,608",
+      "end": "00:00:26,043",
+      "original": "他會談到職場上的感觀負荷問題。",
+      "target": "感觀",
+      "candidates": ["感官"],
+      "suggestion": "他會談到職場上的感官負荷問題。",
+      "type": "typo",
+      "note": "同音錯字（此項序號故意寫錯，用來示範以時間比對）"
+    },
+    {
+      "index": 50,
+      "original": "這一句在字幕裡不存在",
+      "suggestion": "",
+      "type": "unclear",
+      "note": "示範：對不上的項目會列在清單上方的提示區"
+    }
+  ]
+}

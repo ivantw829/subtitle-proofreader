@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# 編輯器與工具
+.vscode/
+.idea/
+.claude/
+
+# 個人校對素材不要進版控（範例檔除外）
+*.srt
+*.mp4
+*.mov
+*.mkv
+*.m4a
+*.mp3
+*.wav
+*.corrected.srt
+*.remaining.json
+!examples/**
