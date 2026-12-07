@@ -66,16 +66,6 @@ python3 -m http.server 8765
 
 歡迎回報問題和送 PR，請先看 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## 關於作者
-
-**賴奕帆｜多元平權倡議者**：高三學生，來自宜蘭羅東。關注身心障礙、性別、青少年權益與交通安全，也寫程式。
-
-- 個人網站：[me.asdtw.org](https://me.asdtw.org)（倡議經歷、文章、贊助與聯絡方式）
-- 其他專案：OuO Bot（Discord 機器人，營運五年，約 4,800 個群組使用中）、[看我說（kan-wo-shuo）](https://github.com/ivantw829/kan-wo-shuo)、[claude-queue](https://github.com/ivantw829/claude-queue)、[gemini-queue](https://github.com/ivantw829/gemini-queue)
-- 其他地方找到我：[Linktree](https://linktr.ee/ivantw829) ・ [Bluesky](https://bsky.app/profile/ouoc.net) ・ [Threads](https://www.threads.com/@yian.earth) ・ [YouTube](https://www.youtube.com/channel/UCvTDRWA06FqA7SXe5jkCEWw) ・ [Discord](https://discord.gg/b8BwFtv3C9)
-
-<sub>個人發言僅代表個人立場，與所屬團體無關。</sub>
-
 ## 授權
 
 [MIT License](LICENSE)
