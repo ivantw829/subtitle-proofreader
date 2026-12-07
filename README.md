@@ -13,7 +13,7 @@
 
 ## 使用方式
 
-**線上版**：<https://ivantw829.github.io/subtitle-proofreader/>
+**線上版**：<https://cc.asdtw.org/>
 
 不需要安裝。也可以下載 [`index.html`](index.html)，用 Chrome、Edge、Safari 或 Firefox 離線開啟。
 
