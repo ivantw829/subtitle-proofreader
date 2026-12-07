@@ -186,6 +186,7 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
 .empty-list .drops { display: grid; gap: 10px; margin: 18px auto 0; max-width: 360px; text-align: left; }
 .empty-list .drops div { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; background: var(--panel); }
 .empty-list .drops b { color: var(--text); }
+.empty-list a { color: var(--accent); }
 
 /* ---------- misc ---------- */
 #drop { position: fixed; inset: 0; background: color-mix(in srgb, var(--accent) 18%, transparent); border: 3px dashed var(--accent); display: none; place-items: center; z-index: 50; font-size: 22px; font-weight: 650; color: var(--accent); }
@@ -209,6 +210,7 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
   <label class="pill" id="pMedia"><b>影音</b><span>選擇檔案</span><input type="file" accept="video/*,audio/*,.mkv,.m4a,.flac"></label>
   <label class="pill" id="pSrt"><b>SRT</b><span>選擇檔案</span><input type="file" accept=".srt"></label>
   <label class="pill" id="pJson"><b>待確認 JSON</b><span>選擇檔案</span><input type="file" accept=".json,application/json,.txt"></label>
+  <button class="btn small" id="btnPrompt" title="下載給 Claude／Gemini 產生待確認 JSON 用的提示詞">下載 AI 提示詞</button>
   <div class="spacer"></div>
   <div class="progress"><span id="progText">—</span><div class="bar"><i id="progBar"></i></div></div>
   <button class="btn" id="btnRemain" disabled title="匯出還沒處理完的待確認項目（同樣的 JSON 格式）">匯出未處理</button>
@@ -252,7 +254,7 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
         <div class="drops">
           <div><b>影片或音訊</b>：mp4、mov、mp3、m4a、wav…</div>
           <div><b>SRT 字幕</b>：whisper 產生的原始字幕</div>
-          <div><b>待確認 JSON</b>：AI 標出需要人工聽的句子（格式見 docs/json-format.md）</div>
+          <div><b>待確認 JSON</b>：AI 標出需要人工聽的句子（<a href="#" class="dl-prompt">下載 AI 提示詞</a>）</div>
         </div>
       </div>
     </div>
@@ -983,6 +985,39 @@ window.addEventListener('beforeunload', saveNow);
 document.addEventListener('visibilitychange', saveNow);
 
 requestAnimationFrame(tick);
+/* AI prompt — keep in sync with docs/json-format.md */
+const AI_PROMPT = `你是中文字幕校對助手。附件是 whisper 自動產生的 SRT 字幕（和對應音訊）。
+請找出可能有錯的字幕句，只輸出 JSON，不要其他說明文字。
+
+判斷原則：
+- 同音錯字、專有名詞、人名、組織名、術語、斷句明顯怪異的地方都要列出。
+- 你確定正確答案的，type 用 "typo"，並填 suggestion。
+- 你不確定、需要人工聽音訊確認的，type 用 "unclear"；有猜測就填 candidates，沒把握就讓 suggestion 留空字串。
+- 時間軸疑似錯位（字被切掉、太早或太晚開始）也用 "unclear" 標出，並在 note 說明。
+- 沒問題的句子不要列。
+
+格式：
+{
+  "version": 1,
+  "items": [
+    {
+      "index": SRT 序號（數字）,
+      "start": "SRT 中該句的開始時間",
+      "end": "SRT 中該句的結束時間",
+      "original": "SRT 中該句原文，一字不改",
+      "target": "原句中可疑的那段文字，沒有特定段落就留空",
+      "candidates": ["可能的正確詞1", "可能的正確詞2"],
+      "suggestion": "你認為正確的整句，沒把握就留空",
+      "type": "typo 或 unclear",
+      "note": "簡短說明原因"
+    }
+  ]
+}
+`;
+function downloadPrompt(e) { e?.preventDefault(); download('字幕待確認-AI提示詞.txt', AI_PROMPT, 'text/plain;charset=utf-8'); toast('已下載提示詞，連同 SRT 一起交給 AI'); }
+$('#btnPrompt').onclick = downloadPrompt;
+document.addEventListener('click', e => { if (e.target.closest('.dl-prompt')) downloadPrompt(e); });
+
 window.subproof = { handleFiles, buildSRT, parseSRT, state: S }; // for debugging / automated tests
 </script>
 </body>

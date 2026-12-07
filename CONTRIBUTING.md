@@ -21,4 +21,4 @@
 
 ## 修改 JSON 格式
 
-格式變動請同步更新 `docs/json-format.md`，並保持向下相容；需要不相容的變更時，提高 `version`。
+格式變動請同步更新 `docs/json-format.md` 以及 `index.html` 裡的 `AI_PROMPT` 提示詞，並保持向下相容；需要不相容的變更時，提高 `version`。
