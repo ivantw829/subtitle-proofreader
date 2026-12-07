@@ -70,9 +70,7 @@ python3 -m http.server 8765
 
 **賴奕帆｜多元平權倡議者**：高三學生，來自宜蘭羅東。關注身心障礙、性別、青少年權益與交通安全，也寫程式。
 
-- 個人網站：[me.asdtw.org](https://me.asdtw.org)，整理我的倡議經歷、文章、贊助與聯絡方式。
-- 福爾摩沙自閉大公社：[asdtw.org](https://asdtw.org)，以身心障礙者與性別、性傾向少數為主體的 Discord 社群，創立於 2026 年 7 月 31 日，在線上互相支持，也一起參與社會運動。
-- 《不是社工的社工》Podcast：[sw.asdtw.org](https://sw.asdtw.org)，我與馬尾共同主持的節目，把「從 A 想到 B」的思考過程完整說清楚，網站附每集逐字稿。
+- 個人網站：[me.asdtw.org](https://me.asdtw.org)（倡議經歷、文章、贊助與聯絡方式）
 - 其他專案：OuO Bot（Discord 機器人，營運五年，約 4,800 個群組使用中）、[看我說（kan-wo-shuo）](https://github.com/ivantw829/kan-wo-shuo)、[claude-queue](https://github.com/ivantw829/claude-queue)、[gemini-queue](https://github.com/ivantw829/gemini-queue)
 - 其他地方找到我：[Linktree](https://linktr.ee/ivantw829) ・ [Bluesky](https://bsky.app/profile/ouoc.net) ・ [Threads](https://www.threads.com/@yian.earth) ・ [YouTube](https://www.youtube.com/channel/UCvTDRWA06FqA7SXe5jkCEWw) ・ [Discord](https://discord.gg/b8BwFtv3C9)
 
