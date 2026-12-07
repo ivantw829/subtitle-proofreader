@@ -13,7 +13,9 @@
 
 ## 使用方式
 
-不需要安裝。下載 [`index.html`](index.html)，用 Chrome、Edge、Safari 或 Firefox 開啟即可。也可以部署到 GitHub Pages 直接用網址開。
+**線上版**：<https://ivantw829.github.io/subtitle-proofreader/>
+
+不需要安裝。也可以下載 [`index.html`](index.html)，用 Chrome、Edge、Safari 或 Firefox 離線開啟。
 
 所有檔案只在你的瀏覽器裡讀取與播放，不會上傳到任何伺服器。
 
