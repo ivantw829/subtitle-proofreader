@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>專案說明 — 字幕校對</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --panel2: #f0efeb; --text: #1d1d1f; --muted: #6b6b70; --line: #e2e0da;
+  --accent: #2f6fde; --accent-soft: #e6eefc; --accent-text: #ffffff;
+  --typo: #d9801a; --typo-soft: #fdf1e1; --done: #2f9e5b; --done-soft: #e3f4ea;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416; --panel: #1d1d20; --panel2: #27272b; --text: #ececef; --muted: #9a9aa2; --line: #333339;
+    --accent: #6b9cff; --accent-soft: #1f2a44; --accent-text: #0d1424;
+    --typo: #f0a64a; --typo-soft: #3a2c17; --done: #4cc47f; --done-soft: #17321f;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  min-height: 100vh; display: flex; flex-direction: column;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code {
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px;
+}
+pre {
+  margin: 10px 0 0; padding: 12px 14px; border-radius: 8px;
+  background: var(--panel2); border: 1px solid var(--line);
+  overflow-x: auto; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+pre code { background: none; border: 0; padding: 0; user-select: all; }
+
+/* ---------- top bar ---------- */
+header {
+  display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+  border-bottom: 1px solid var(--line); background: var(--panel);
+  position: sticky; top: 0; z-index: 10;
+}
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 650; font-size: 15px; }
+.brand:hover { text-decoration: none; }
+.brand img { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line); }
+.spacer { flex: 1; }
+.btn {
+  border: 1px solid var(--line); background: var(--panel); color: var(--text);
+  padding: 6px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 500; text-decoration: none;
+}
+.btn:hover { border-color: var(--accent); text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+
+/* ---------- main ---------- */
+main {
+  width: 100%; max-width: 820px; margin: 0 auto; padding: 36px 20px 56px;
+  display: flex; flex-direction: column; gap: 28px; flex: 1;
+}
+
+/* ---------- hero ---------- */
+.hero {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 28px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 16px;
+}
+.hero-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.hero-head img { width: 56px; height: 56px; border-radius: 14px; border: 1px solid var(--line); }
+.hero h1 { margin: 0; font-size: 24px; line-height: 1.3; letter-spacing: .01em; }
+.hero .sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.hero p { margin: 0; color: var(--text); }
+.hero-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+  padding: 4px 10px; border-radius: 999px; background: var(--panel2); color: var(--muted);
+}
+.badge.ok { background: var(--done-soft); color: var(--done); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+
+/* ---------- sections ---------- */
+section h2 { margin: 0 0 12px; font-size: 17px; font-weight: 650; letter-spacing: .01em; }
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px 24px; box-shadow: var(--shadow);
+}
+
+/* workflow steps */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.steps li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }
+.step-num {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+  font-size: 13px; font-weight: 700; display: grid; place-items: center; margin-top: 1px;
+}
+.steps b { display: block; font-size: 14px; margin-bottom: 2px; }
+.steps span { color: var(--muted); font-size: 13.5px; }
+
+/* features grid */
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+.feat {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.feat h3 { margin: 0 0 4px; font-size: 14.5px; font-weight: 650; }
+.feat p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+/* notice */
+.notice {
+  background: var(--typo-soft); border: 1px solid color-mix(in srgb, var(--typo) 30%, var(--line));
+  border-radius: var(--radius); padding: 16px 20px; font-size: 13.5px;
+}
+.notice b { color: var(--typo); }
+.notice p { margin: 6px 0 0; }
+
+/* credits */
+.credits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .credits { grid-template-columns: 1fr; } }
+.credit-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px; display: flex; flex-direction: column; gap: 6px;
+  text-decoration: none; color: var(--text); transition: border-color .15s;
+}
+.credit-card:hover { border-color: var(--accent); text-decoration: none; }
+.credit-role { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+.credit-name { font-size: 18px; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+.credit-desc { font-size: 13px; color: var(--muted); }
+
+/* footer */
+footer {
+  border-top: 1px solid var(--line); background: var(--panel);
+  padding: 16px 20px; text-align: center; font-size: 12.5px; color: var(--muted);
+}
+footer a { color: var(--muted); }
+footer a:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">
+    <img src="assets/icon.svg" alt="字幕校對圖示">
+    <span>字幕校對</span>
+  </a>
+  <div class="spacer"></div>
+  <a class="btn primary" href="index.html">返回校對工具</a>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="hero-head">
+      <img src="assets/icon.svg" alt="字幕校對">
+      <div>
+        <h1>字幕校對（Subtitle Proofreader）</h1>
+        <div class="sub">單檔網頁工具・Whisper SRT 人工校對與 AI 輔助工作流</div>
+      </div>
+    </div>
+    <p>
+      一個免安裝、純本機執行的單檔網頁工具，專為人工校對 Whisper 產生的 SRT 字幕而設計。
+      載入影音、SRT 字幕與 AI 產生的「待確認清單」後，即可一鍵跳至每個需要聽音確認的句子，自動循環播放、套用 AI 建議或微調時間軸，最後匯出修正完成的 SRT，不用再對照清單手動拖時間軸。
+    </p>
+    <div class="hero-badges">
+      <span class="badge ok">所有檔案僅於本機瀏覽器處理，不會上傳</span>
+      <span class="badge">免安裝・支援離線使用</span>
+      <span class="badge">MIT 開放原始碼</span>
+    </div>
+    <div class="hero-actions">
+      <a class="btn primary" href="index.html">開始校對字幕</a>
+      <a class="btn" href="https://github.com/ivantw829/subtitle-proofreader" target="_blank" rel="noopener">GitHub 專案頁面</a>
+    </div>
+  </div>
+
+  <section>
+    <h2>使用工作流程</h2>
+    <div class="card">
+      <ol class="steps">
+        <li>
+          <span class="step-num">1</span>
+          <div>
+            <b>產生原始字幕</b>
+            <span>使用 Whisper 在本機將影片或音訊轉成 SRT 字幕檔。</span>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <div>
+            <b>由 AI 標出待確認句子</b>
+            <span>點選工具上方「複製 AI 提示詞」或「下載」，連同 SRT（與音訊）交給 Claude、Gemini 等 AI，產出「待確認 JSON」。</span>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <div>
+            <b>拖入檔案逐句校對</b>
+            <span>將影音、SRT、JSON 一起拖進視窗（順序不拘），即可搭配循環播放、差異標色與鍵盤快捷鍵快速聽音確認。</span>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">4</span>
+          <div>
+            <b>匯出修正後的字幕</b>
+            <span>完成後匯出 <code>原檔名.corrected.srt</code>（自動重新編號並移除空白句），也可匯出尚未處理的項目留待下次繼續。</span>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h2>主要特色</h2>
+    <div class="grid">
+      <div class="feat">
+        <h3>拖放載入與智慧對應</h3>
+        <p>三個檔案一次拖入即可開始；待確認清單會依序號、時間與原文自動比對字幕，對不上的項目也會另外列出提醒。</p>
+      </div>
+      <div class="feat">
+        <h3>循環播放與留白設定</h3>
+        <p>選到句子即自動從開頭前 0.5 秒播到結尾後 0.3 秒並循環播放，前後留白與倍速皆可依習慣自由調整。</p>
+      </div>
+      <div class="feat">
+        <h3>AI 差異標色與候選詞</h3>
+        <p>清楚對照原句與 AI 建議的字詞差異，一鍵套用整句建議或點擊候選詞快速切換替換。</p>
+      </div>
+      <div class="feat">
+        <h3>時間軸精準微調</h3>
+        <p>支援 ±0.1 秒微調起訖時間，或直接將目前播放位置設為開始／結束，調整後會自動試聽邊界。</p>
+      </div>
+      <div class="feat">
+        <h3>本機自動存檔</h3>
+        <p>校對進度自動儲存在瀏覽器中，下次載入同一份 SRT 會詢問是否接續上次進度，不怕意外關閉分頁。</p>
+      </div>
+      <div class="feat">
+        <h3>全鍵盤操作與深色模式</h3>
+        <p>提供完整鍵盤快捷鍵（打注音選字時不誤觸），可於工具右下角 <code>?</code> 查看；介面隨系統自動切換深淺色。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="notice">
+      <b>音檔格式小提醒：建議避開 VBR MP3</b>
+      <p>可變位元率（VBR）的 MP3 在瀏覽器跳轉時容易出現數秒誤差。若遇到時間軸飄移，可先使用 ffmpeg 轉為 M4A 再載入（字幕不需重做）：</p>
+      <pre><code>ffmpeg -i "原檔名.mp3" -vn -c:a aac -b:a 192k "原檔名.m4a"</code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>開發團隊</h2>
+    <div class="credits">
+      <a class="credit-card" href="https://asdtw.org" target="_blank" rel="noopener">
+        <span class="credit-role">開發組織</span>
+        <span class="credit-name">asdtw.org ↗</span>
+        <span class="credit-desc">專案所屬開發組織</span>
+      </a>
+      <a class="credit-card" href="https://me.asdtw.org" target="_blank" rel="noopener">
+        <span class="credit-role">開發者</span>
+        <span class="credit-name">me.asdtw.org ↗</span>
+        <span class="credit-desc">專案設計與開發維護</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  字幕校對（Subtitle Proofreader）· 以 <a href="https://github.com/ivantw829/subtitle-proofreader/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a> 釋出 ·
+  <a href="https://asdtw.org" target="_blank" rel="noopener">asdtw.org</a> ·
+  <a href="https://me.asdtw.org" target="_blank" rel="noopener">me.asdtw.org</a>
+</footer>
+</body>
+</html>

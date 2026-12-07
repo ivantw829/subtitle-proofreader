@@ -201,7 +201,14 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
 #drop.show { display: grid; }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 8px; opacity: 0; transition: .2s; pointer-events: none; z-index: 60; font-size: 13px; }
 #toast.show { opacity: 1; transform: translateX(-50%); }
-#helpBtn { position: fixed; right: 16px; bottom: 16px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); font-weight: 700; box-shadow: var(--shadow); z-index: 20; }
+.fab-group { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 8px; z-index: 20; }
+.fab {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel);
+  color: var(--text); font-weight: 700; box-shadow: var(--shadow);
+  display: grid; place-items: center; text-decoration: none; padding: 0;
+}
+.fab:hover { border-color: var(--accent); color: var(--accent); }
+#aboutBtn { font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: var(--muted); }
 #help { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; place-items: center; z-index: 70; padding: 16px; }
 #help.show { display: grid; }
 #help .card { background: var(--panel); border-radius: 12px; padding: 20px 24px; max-width: 520px; width: 100%; max-height: 90vh; overflow: auto; }
@@ -210,6 +217,9 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
 #help td { padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
 #help td:first-child { white-space: nowrap; width: 1%; padding-right: 14px; }
 #help p { color: var(--muted); font-size: 12px; margin: 12px 0 0; }
+#help .help-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+#help .help-foot a { color: var(--accent); text-decoration: none; }
+#help .help-foot a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -270,7 +280,10 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
   </section>
 </main>
 
-<button id="helpBtn" title="快捷鍵（?）">?</button>
+<div class="fab-group">
+  <a id="aboutBtn" class="fab" href="about.html" target="_blank" rel="noopener" title="專案說明" aria-label="專案說明">i</a>
+  <button id="helpBtn" class="fab" title="快捷鍵（?）" aria-label="快捷鍵">?</button>
+</div>
 <div id="help"><div class="card" id="helpCard"></div></div>
 <div id="drop">放開以載入檔案</div>
 <div id="toast"></div>
@@ -1000,7 +1013,8 @@ $('#helpCard').innerHTML = `<h2>快捷鍵</h2><table>${[
   ['↑ ↓ 或 j k', '（不在輸入框時）上一句 / 下一句'],
   ['Space', '（不在輸入框時）播放 / 暫停'],
 ].map(([a, b]) => `<tr><td><kbd>${a}</kbd></td><td>${b}</td></tr>`).join('')}</table>
-<p>快捷鍵在文字框裡也能用。打注音等輸入法選字時不會觸發。進度自動存在這個瀏覽器裡，下次載入同一份 SRT 會詢問是否接續。字幕文字清空的句子，匯出時會刪除。</p>`;
+<p>快捷鍵在文字框裡也能用。打注音等輸入法選字時不會觸發。進度自動存在這個瀏覽器裡，下次載入同一份 SRT 會詢問是否接續。字幕文字清空的句子，匯出時會刪除。</p>
+<div class="help-foot"><span>字幕校對</span><a href="about.html" target="_blank" rel="noopener">專案說明與開發者資訊 ↗</a></div>`;
 
 /* drag & drop anywhere */
 let dragDepth = 0;
