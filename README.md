@@ -102,7 +102,7 @@ CBR MP3、M4A、WAV 和 MP4 等影片格式沒有這個問題。網頁上的 AI 
 
 圖示是兩行字幕，第一行完整，第二行較短，旁邊接著一個勾號，代表「這句聽過、確認好了」。圖示只用黑白兩色，在淺色與深色介面上都清楚。
 
-原始檔是 [`assets/icon.svg`](./assets/icon.svg)，`favicon-32.png`、`apple-touch-icon.png` 與 `icon-512.png` 都由它輸出。修改圖示時請先改 SVG，再重新輸出這三個 PNG。
+原始檔是 [`assets/icon.svg`](./assets/icon.svg)，`favicon-32.png`、`apple-touch-icon.png` 與 `icon-512.png` 都由 [`scripts/generate-icons.sh`](./scripts/generate-icons.sh) 從它輸出。要修改圖示，請改 SVG 後執行 `sh scripts/generate-icons.sh`，不要手動替換個別 PNG。腳本需要 `rsvg-convert`，macOS 可用 `brew install librsvg` 安裝。
 
 ## 專案結構
 
@@ -112,6 +112,7 @@ about.html          專案說明頁
 assets/             圖示與 favicon
 docs/json-format.md 待確認 JSON 格式規格
 examples/           範例音檔、SRT 與 JSON
+scripts/            圖示輸出腳本
 CNAME               GitHub Pages 自訂網域 cc.asdtw.org
 ```
 
