@@ -11,7 +11,7 @@
 :root {
   --bg: #f6f5f2; --panel: #ffffff; --panel2: #f0efeb; --text: #1d1d1f; --muted: #6b6b70; --line: #e2e0da;
   --accent: #2f6fde; --accent-soft: #e6eefc; --accent-text: #ffffff;
-  --typo: #d9801a; --typo-soft: #fdf1e1; --unclear: #d64545; --unclear-soft: #fbe7e7;
+  --typo: #d9801a; --typo-soft: #fdf1e1; --unclear: #d64545; --unclear-soft: #fbe7e7; --merge: #3a7bd5; --merge-soft: #e4eefb;
   --done: #2f9e5b; --done-soft: #e3f4ea; --edited: #7a5bd6;
   --ins: #d3f0db; --ins-text: #15663a; --del: #f9dada; --del-text: #a12a2a; --tgt: #fff1b8;
   --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
@@ -21,7 +21,7 @@
   :root {
     --bg: #141416; --panel: #1d1d20; --panel2: #27272b; --text: #ececef; --muted: #9a9aa2; --line: #333339;
     --accent: #6b9cff; --accent-soft: #1f2a44; --accent-text: #0d1424;
-    --typo: #f0a64a; --typo-soft: #3a2c17; --unclear: #ff6b6b; --unclear-soft: #3d1f22;
+    --typo: #f0a64a; --typo-soft: #3a2c17; --unclear: #ff6b6b; --unclear-soft: #3d1f22; --merge: #6fa8ff; --merge-soft: #1c2a40;
     --done: #4cc47f; --done-soft: #17321f; --edited: #a68cff;
     --ins: #1d3d28; --ins-text: #8be0a8; --del: #4a2427; --del-text: #ff9c9c; --tgt: #4a4020;
     --shadow: none;
@@ -106,7 +106,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(3
 
 .timeline { position: relative; height: 18px; background: var(--panel2); border-radius: 4px; cursor: pointer; overflow: hidden; }
 .timeline .mk { position: absolute; top: 3px; bottom: 3px; width: 3px; border-radius: 1px; margin-left: -1px; }
-.timeline .mk.typo { background: var(--typo); } .timeline .mk.unclear { background: var(--unclear); } .timeline .mk.done { background: var(--done); }
+.timeline .mk.typo { background: var(--typo); } .timeline .mk.merge { background: var(--merge); } .timeline .mk.unclear { background: var(--unclear); } .timeline .mk.done { background: var(--done); }
 .timeline .mk.cur { top: 0; bottom: 0; width: 5px; margin-left: -2px; outline: 2px solid var(--text); }
 .timeline .ph { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
 
@@ -131,12 +131,14 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(3
 .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
 .badge.typo { background: var(--typo-soft); color: var(--typo); }
 .badge.unclear { background: var(--unclear-soft); color: var(--unclear); }
+.badge.merge { background: var(--merge-soft); color: var(--merge); }
 .badge.done { background: var(--done-soft); color: var(--done); }
 .badge.edited { background: var(--accent-soft); color: var(--edited); }
 .ctx { color: var(--muted); font-size: 13px; padding: 2px 2px; white-space: pre-wrap; overflow: hidden; text-overflow: ellipsis; }
 .ctx small { font: 11px ui-monospace, Menlo, monospace; margin-right: 6px; opacity: .8; }
 .rv { border-left: 3px solid var(--unclear); padding: 6px 0 6px 12px; margin: 10px 0; }
 .rv.typo { border-color: var(--typo); }
+.rv.merge { border-color: var(--merge); }
 .rv .note { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 .cmp { display: grid; grid-template-columns: 40px 1fr auto; gap: 4px 8px; align-items: baseline; font-size: 15px; }
 .cmp .lab { font-size: 12px; color: var(--muted); }
@@ -180,9 +182,10 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
 }
 .row:hover { background: var(--panel2); }
 .row .st { align-self: stretch; }
-.row.typo .st { background: var(--typo); } .row.unclear .st { background: var(--unclear); } .row.done .st { background: var(--done); }
+.row.typo .st { background: var(--typo); } .row.merge .st { background: var(--merge); } .row.unclear .st { background: var(--unclear); } .row.done .st { background: var(--done); }
 .row.typo { background: color-mix(in srgb, var(--typo-soft) 55%, transparent); }
 .row.unclear { background: color-mix(in srgb, var(--unclear-soft) 55%, transparent); }
+.row.merge { background: color-mix(in srgb, var(--merge-soft) 55%, transparent); }
 .row .rn { color: var(--muted); font-size: 12px; text-align: right; padding-top: 2px; }
 .row .rt { color: var(--muted); font: 12px ui-monospace, Menlo, monospace; padding-top: 3px; }
 .row .rx { white-space: pre-wrap; word-break: break-all; }
@@ -418,7 +421,7 @@ function markTarget(text, target) {
 function normItem(it) {
   const arr = v => Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]);
   return {
-    type: String(it.type || '').toLowerCase() === 'typo' ? 'typo' : 'unclear',
+    type: ({ typo: 'typo', merge: 'merge' })[String(it.type || '').toLowerCase()] || 'unclear',
     note: it.note || it.reason || '',
     target: it.target || '',
     candidates: arr(it.candidates).map(String).filter(s => s.trim() !== ''),
@@ -480,7 +483,7 @@ function saveNow() {
     try {
       localStorage.setItem(S.key, JSON.stringify({
         v: 1, savedAt: Date.now(), focus: S.focus, unmatched: S.unmatched,
-        cues: S.cues.map(c => ({ n: c.num, s: c.start, e: c.end, t: c.text, o: c.o, r: c.reviews, d: c.done })),
+        cues: S.cues.map(c => ({ n: c.num, s: c.start, e: c.end, t: c.text, o: c.o, r: c.reviews, d: c.done, ...(c.parts ? { p: c.parts } : {}) })),
       }));
     } catch (e) { console.warn('save failed', e); }
   }
@@ -541,7 +544,7 @@ function loadSRT(name, text) {
   const saved = loadSaved(S.key);
   let restored = false;
   if (saved && confirm(`找到「${name}」上次的校對進度（${new Date(saved.savedAt).toLocaleString()}）。\n要接著上次的進度嗎？\n\n按「取消」會從原始字幕重新開始。`)) {
-    S.cues = saved.cues.map(c => ({ num: c.n, start: c.s, end: c.e, text: c.t, o: c.o, reviews: c.r || [], done: !!c.d }));
+    S.cues = saved.cues.map(c => ({ num: c.n, start: c.s, end: c.e, text: c.t, o: c.o, reviews: c.r || [], done: !!c.d, ...(c.p ? { parts: c.p } : {}) }));
     S.unmatched = saved.unmatched || [];
     S.focus = Math.min(saved.focus ?? -1, S.cues.length - 1);
     restored = true;
@@ -576,9 +579,10 @@ function loadJSON(name, text) {
 
 /* ---------------- status helpers ---------------- */
 const isReview = c => c.reviews.length > 0;
-const isEdited = c => c.text !== c.o.text || Math.abs(c.start - c.o.start) > 1e-4 || Math.abs(c.end - c.o.end) > 1e-4;
+const TYPE_LABEL = { done: '已處理', typo: '疑似錯字', unclear: '需要聽', merge: '可能同一句' };
+const isEdited = c => !!c.parts || c.text !== c.o.text || Math.abs(c.start - c.o.start) > 1e-4 || Math.abs(c.end - c.o.end) > 1e-4;
 function status(c) {
-  if (isReview(c)) return c.done ? 'done' : (c.reviews.some(r => r.type === 'unclear') ? 'unclear' : 'typo');
+  if (isReview(c)) return c.done ? 'done' : ['unclear', 'merge', 'typo'].find(t => c.reviews.some(r => r.type === t));
   return '';
 }
 function nextPending(from, dir = 1) {
@@ -605,12 +609,13 @@ function rowHTML(c, i) {
   return `<div class="row ${st}${i === S.focus ? ' focus' : ''}" data-i="${i}">
     <span class="st"></span><span class="rn">${c.num}</span><span class="rt">${fmtShort(c.start)}</span>
     <span class="rx">${esc(c.text) || '<i style="opacity:.5">（空白，匯出時會刪除）</i>'}</span>
-    <span class="rm">${isEdited(c) ? '已修改' : ''}</span></div>`;
+    <span class="rm">${c.parts ? '已合併' : isEdited(c) ? '已修改' : ''}</span></div>`;
 }
 function renderList() {
   const list = $('#list');
   if (!S.cues.length) return;
   list.innerHTML = S.cues.map(rowHTML).join('');
+  nowIdx = -1; // rows were rebuilt; let the playback loop re-mark the playing row
   applyFilter();
 }
 function updateRow(i) {
@@ -679,6 +684,12 @@ function renderEditor() {
   const prev = S.cues[i - 1], next = S.cues[i + 1];
   let chipNo = 0;
   const reviews = c.reviews.map((r, ri) => {
+    if (r.type === 'merge') return `<div class="rv merge">
+      <div class="note"><span class="badge merge">${TYPE_LABEL.merge}</span> ${esc(r.note) || 'AI 認為這句和下一句是同一句話'}</div>
+      <div class="cmp">
+        <span class="lab">合併後</span>${next ? `<span class="txt">${esc(r.suggestion || joinText(c.text, next.text))}</span><button class="btn small" data-mergesug="${ri}">合併 <kbd>${ALT}M</kbd></button>`
+          : `<span class="none">已經是最後一句，沒有下一句可以合併</span><span></span>`}
+      </div></div>`;
     const sug = r.suggestion;
     const origHTML = sug ? diffHTML(c.o.text, sug, 'from') : markTarget(c.o.text, r.target);
     const chips = r.candidates.map((w, ci) => {
@@ -687,7 +698,7 @@ function renderEditor() {
       return `<button class="chip${r.cur === w && c.text.includes(w) ? ' on' : ''}" data-r="${ri}" data-c="${ci}">${k}${esc(w)}</button>`;
     }).join('');
     return `<div class="rv ${r.type}">
-      <div class="note"><span class="badge ${r.type}">${r.type === 'typo' ? '疑似錯字' : '需要聽'}</span> ${esc(r.note)}${r.target ? `　可疑處：<mark class="tgt">${esc(r.target)}</mark>` : ''}</div>
+      <div class="note"><span class="badge ${r.type}">${TYPE_LABEL[r.type]}</span> ${esc(r.note)}${r.target ? `　可疑處：<mark class="tgt">${esc(r.target)}</mark>` : ''}</div>
       <div class="cmp">
         <span class="lab">原句</span><span class="txt">${origHTML}</span><span></span>
         <span class="lab">建議</span>${sug ? `<span class="txt">${diffHTML(c.o.text, sug, 'to')}</span><button class="btn small" data-sug="${ri}">採用 <kbd>${ALT}A</kbd></button>`
@@ -701,7 +712,7 @@ function renderEditor() {
   ed.innerHTML = `
     <div class="ed-head">
       <span class="num">#${c.num}</span>
-      ${st ? `<span class="badge ${st}">${st === 'done' ? '已處理' : st === 'typo' ? '疑似錯字' : '需要聽'}</span>` : ''}
+      ${st ? `<span class="badge ${st}">${TYPE_LABEL[st]}</span>` : ''}
       ${isEdited(c) ? '<span class="badge edited">已修改</span>' : ''}
       <span class="when">${fmt(c.start)} → ${fmt(c.end)}</span>
       <span class="pos">${pos >= 0 ? `待確認 ${pos + 1} / ${rv.length}` : ''}</span>
@@ -719,7 +730,8 @@ function renderEditor() {
         <button class="btn small" data-set="end" title="把目前播放位置設為結束（${ALT}]）">設為播放點</button></span>
     </div>
     <div class="actions">
-      <button class="btn small" id="btnRevert" ${isEdited(c) ? '' : 'disabled'}>還原原句 <kbd>${ALT}Z</kbd></button>
+      <button class="btn small" id="btnRevert" ${isEdited(c) ? '' : 'disabled'}>${c.parts ? '取消合併' : '還原原句'} <kbd>${ALT}Z</kbd></button>
+      <button class="btn small" id="btnMerge" ${next ? '' : 'disabled'} title="把下一句接到這句後面，時間取兩句的頭尾">與下一句合併 <kbd>${ALT}M</kbd></button>
       <button class="btn small" id="btnReplay">重播本句 <kbd>${ALT}R</kbd></button>
       <span class="spacer"></span>
       ${isReview(c) && c.done ? `<button class="btn small" id="btnUndone">改回未處理</button>` : ''}
@@ -816,10 +828,41 @@ function applySuggestion(ri) {
 }
 function revert() {
   const c = S.cues[S.focus]; if (!c) return;
+  if (c.parts) return unmerge();
   c.text = c.o.text; c.start = c.o.start; c.end = c.o.end;
   c.reviews.forEach(r => r.cur = r.target);
   updateRow(S.focus); renderProgress(); renderEditor(); save();
   $('#edText')?.focus();
+}
+function joinText(a, b) { return [a.trim(), b.trim()].filter(Boolean).join(' '); }
+function mergeNext(ri) {
+  const i = S.focus, a = S.cues[i], b = S.cues[i + 1];
+  if (!a) return;
+  if (!b) { toast('已經是最後一句，沒有下一句可以合併'); return; }
+  // a "merge" item on this cue is resolved by merging; its suggestion already covers both halves
+  const mr = ri != null ? a.reviews[ri] : a.reviews.find(r => r.type === 'merge' && r.suggestion);
+  const text = mr?.type === 'merge' && mr.suggestion ? mr.suggestion.trim() : joinText(a.text, b.text);
+  // other AI suggestions are whole-sentence: extend each with the other half's current text
+  const reviews = [
+    ...a.reviews.filter(r => r.type !== 'merge').map(r => ({ ...r, suggestion: r.suggestion && joinText(r.suggestion, b.text) })),
+    ...b.reviews.map(r => ({ ...r, suggestion: r.suggestion && joinText(a.text, r.suggestion) })),
+  ];
+  const rv = [{ ...a, reviews: a.reviews.filter(r => r.type !== 'merge') }, b].filter(isReview);
+  const merged = {
+    num: a.num, start: Math.min(a.start, b.start), end: Math.max(a.end, b.end), text,
+    o: { start: a.o.start, end: b.o.end, text: joinText(a.o.text, b.o.text) },
+    reviews, done: rv.length > 0 && rv.every(c => c.done),
+    parts: [structuredClone(a), structuredClone(b)], // kept so the merge can be undone
+  };
+  S.cues.splice(i, 2, merged);
+  S.focus = -1; afterDataChange(); focusCue(i, { play: false });
+  toast(`已把 #${a.num} 和 #${b.num} 合併成一句，按「取消合併」可以拆回來`);
+}
+function unmerge() {
+  const i = S.focus, c = S.cues[i]; if (!c?.parts) return;
+  S.cues.splice(i, 1, ...c.parts);
+  S.focus = -1; afterDataChange(); focusCue(i, { play: false });
+  toast('已取消合併，兩句回到合併前的內容');
 }
 function setTime(which, t) {
   const c = S.cues[S.focus]; if (!c || isNaN(t)) return;
@@ -958,6 +1001,8 @@ ed.addEventListener('click', e => {
   else if (b.dataset.set) setFromPlayhead(b.dataset.set);
   else if (b.id === 'btnRevert') revert();
   else if (b.id === 'btnReplay') playSegment();
+  else if (b.id === 'btnMerge') mergeNext();
+  else if (b.dataset.mergesug != null) mergeNext(+b.dataset.mergesug);
   else if (b.id === 'btnDone') doneAndNext();
   else if (b.id === 'btnUndone') { const c = S.cues[S.focus]; c.done = false; updateRow(S.focus); renderProgress(); renderEditor(); renderMarkers(); save(); }
 });
@@ -979,6 +1024,7 @@ document.addEventListener('keydown', e => {
     if (k === 'KeyR') return go(playSegment);
     if (k === 'KeyA') return go(() => applySuggestion());
     if (k === 'KeyZ') return go(revert);
+    if (k === 'KeyM') return go(mergeNext);
     if (k === 'KeyL') return go(toggleLoop);
     if (k === 'Comma') return go(() => stepSpeed(-1));
     if (k === 'Period') return go(() => stepSpeed(1));
@@ -1004,7 +1050,8 @@ $('#helpCard').innerHTML = `<h2>快捷鍵</h2><table>${[
   [`${ALT}R`, '從本句開頭重播'],
   [`${ALT}A`, '採用 AI 整句建議'],
   [`${ALT}1 ~ ${ALT}9`, '套用第 N 個候選詞（再按另一個可切換）'],
-  [`${ALT}Z`, '還原成 whisper 原句與原時間'],
+  [`${ALT}Z`, '還原成 whisper 原句與原時間（合併過的句子會拆回兩句）'],
+  [`${ALT}M`, '把下一句合併到這句'],
   [`${ALT}[ / ${ALT}]`, '把目前播放位置設為本句開始 / 結束'],
   [`${ALT}← / ${ALT}→`, '開始時間 −0.1 / +0.1 秒'],
   [`${ALT}⇧← / ${ALT}⇧→`, '結束時間 −0.1 / +0.1 秒'],
@@ -1043,6 +1090,7 @@ const AI_PROMPT = `你是中文字幕校對助手。附件是 whisper 自動產�
 - 你確定正確答案的，type 用 "typo"，並填 suggestion。
 - 你不確定、需要人工聽音訊確認的，type 用 "unclear"；有猜測就填 candidates，沒把握就讓 suggestion 留空字串。
 - 時間軸疑似錯位（字被切掉、太早或太晚開始）也用 "unclear" 標出，並在 note 說明。
+- 一句話被切成兩條字幕（前一條話沒說完，下一條接著說完）的，type 用 "merge"，index、start、end、original 填前一條，suggestion 填兩條合併後的整句（可順便修正錯字），note 說明理由。三條以上連在一起的，每兩條相鄰的各列一項。
 - 沒問題的句子不要列。
 
 格式：
@@ -1057,7 +1105,7 @@ const AI_PROMPT = `你是中文字幕校對助手。附件是 whisper 自動產�
       "target": "原句中可疑的那段文字，沒有特定段落就留空",
       "candidates": ["可能的正確詞1", "可能的正確詞2"],
       "suggestion": "你認為正確的整句，沒把握就留空",
-      "type": "typo 或 unclear",
+      "type": "typo、unclear 或 merge",
       "note": "簡短說明原因"
     }
   ]
