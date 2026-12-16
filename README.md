@@ -283,13 +283,15 @@ JSON 用 `extractJSON` 讀取。先試著直接解析，失敗時取第一個 `{
 ```text
 index.html          整個校對工具（HTML、CSS、JavaScript 都在這裡）
 about.html          專案說明頁
-assets/             圖示與 favicon（icon.svg 是原始檔）
+assets/             圖示、favicon 與分享卡片（icon.svg 是原始檔）
 docs/
 ├── json-format.md  待確認 JSON 格式規格與 AI 提示詞範本
 └── assets/         README 用的截圖
 examples/           範例音檔、SRT 與 JSON
 scripts/
 ├── generate-icons.sh  從 icon.svg 輸出各尺寸 PNG
+├── generate-og.sh     從 og-card.html 輸出分享卡片
+├── og-card.html       分享卡片範本（1200×630）
 └── screenshot.mjs     用無頭 Chrome 重新產生 README 截圖
 CNAME               GitHub Pages 自訂網域 cc.asdtw.org
 ```
@@ -307,6 +309,7 @@ python3 -m http.server 8765
 | 指令 | 說明 |
 | :--- | :--- |
 | `sh scripts/generate-icons.sh` | 從 `assets/icon.svg` 重新輸出 `icon-512.png`、`apple-touch-icon.png`、`favicon-32.png`（需要 `rsvg-convert`，macOS 可用 `brew install librsvg` 安裝） |
+| `sh scripts/generate-og.sh` | 從 `scripts/og-card.html` 輸出分享卡片 `assets/og-image.png`（1200×630，需要 Google Chrome）。改了截圖或圖示後記得重跑 |
 | `node scripts/screenshot.mjs` | 載入範例檔後截圖，輸出 `docs/assets/screenshot.png`（需要 Node.js 22 以上、Google Chrome，並先啟動上面的靜態伺服器） |
 
 送出變更前，請用 `examples/` 的範例檔手動測過載入、對應、循環播放、快捷鍵、時間微調、重整後還原與匯出 SRT，並確認沒修改的字幕句匯出後和原始 SRT 相同。介面有改的話，記得重新產生截圖。
