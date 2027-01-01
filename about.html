@@ -27,8 +27,8 @@
 <style>
 :root {
   --bg: #f6f5f2; --panel: #ffffff; --panel2: #f0efeb; --text: #1d1d1f; --muted: #6b6b70; --line: #e2e0da;
-  --accent: #2f6fde; --accent-soft: #e6eefc; --accent-text: #ffffff;
-  --typo: #d9801a; --typo-soft: #fdf1e1; --done: #2f9e5b; --done-soft: #e3f4ea;
+  --accent: #2b67d1; --accent-soft: #e6eefc; --accent-text: #ffffff;
+  --typo: #a65a00; --typo-soft: #fdf1e1; --done: #2b67d1; --done-soft: #e6eefc;
   --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
   --radius: 12px;
 }
@@ -36,11 +36,12 @@
   :root {
     --bg: #141416; --panel: #1d1d20; --panel2: #27272b; --text: #ececef; --muted: #9a9aa2; --line: #333339;
     --accent: #6b9cff; --accent-soft: #1f2a44; --accent-text: #0d1424;
-    --typo: #f0a64a; --typo-soft: #3a2c17; --done: #4cc47f; --done-soft: #17321f;
+    --typo: #f0a64a; --typo-soft: #3a2c17; --done: #6b9cff; --done-soft: #1f2a44;
     --shadow: none;
   }
 }
 * { box-sizing: border-box; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 html, body { margin: 0; padding: 0; }
 body {
   background: var(--bg); color: var(--text);
@@ -210,7 +211,7 @@ footer a:hover { color: var(--accent); }
           <span class="step-num">2</span>
           <div>
             <b>由 AI 標出待確認句子</b>
-            <span>點選工具上方「複製 AI 提示詞」或「下載」，連同 SRT（與音訊）交給 Claude、Gemini 等 AI，產出「待確認 JSON」。</span>
+            <span>點選工具裡的「複製 AI 提示詞」或「下載」，連同 SRT（與音訊）交給 Claude、Gemini 等 AI，產出「待確認 JSON」。</span>
           </div>
         </li>
         <li>
@@ -252,11 +253,19 @@ footer a:hover { color: var(--accent); }
       </div>
       <div class="feat">
         <h3>本機自動存檔</h3>
-        <p>校對進度自動儲存在瀏覽器中，下次載入同一份 SRT 會詢問是否接續上次進度，不怕意外關閉分頁。</p>
+        <p>校對進度自動儲存在瀏覽器中，下次載入同一份 SRT 會詢問是否接續上次進度，不怕意外關閉分頁；舊進度可以在工具裡查看與刪除。</p>
+      </div>
+      <div class="feat">
+        <h3>合併、拆分與全部取代</h3>
+        <p>斷句太碎可以合併，太長可以從游標處拆開；同一個錯字能一次全部取代，每一步都能復原與重做。</p>
+      </div>
+      <div class="feat">
+        <h3>匯出前檢查</h3>
+        <p>匯出時自動找出還沒處理、時間有誤或互相重疊的句子，點一下就能跳過去修改。</p>
       </div>
       <div class="feat">
         <h3>全鍵盤操作與深色模式</h3>
-        <p>提供完整鍵盤快捷鍵（打注音選字時不誤觸），可於工具右下角 <code>?</code> 查看；介面隨系統自動切換深淺色。</p>
+        <p>提供完整鍵盤快捷鍵（打注音選字時不誤觸），可於工具右上角 <code>?</code> 查看；介面隨系統自動切換深淺色。</p>
       </div>
     </div>
   </section>
