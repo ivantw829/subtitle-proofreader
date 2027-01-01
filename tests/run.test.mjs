@@ -190,6 +190,114 @@ test('自動存檔失敗會顯示警告，恢復後消失', async () => {
   assert.deepEqual(r, [true, false, true]);
 });
 
+const key = (code, k, mods = {}) => run((code, key, mods) => {
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code, key, bubbles: true, cancelable: true, ...mods }));
+}, code, k, mods);
+
+test('復原與重做：文字、時間、完成、合併、拆分、取代', async () => {
+  const r = await run((t, j) => {
+    loadSRT('e.srt', t); loadJSON('e.json', j);
+    const snap = () => JSON.stringify(snapshot().cues), states = [snap()];
+    const step = fn => { fn(); states.push(snap()); };
+    step(() => { focusCue(1); setText('政府正視它'); });
+    step(() => nudge('end', 0.1));
+    step(() => { focusCue(0); doneAndNext(); });
+    step(() => { focusCue(0); mergeNext(); });
+    step(() => setText('合併後再改'));
+    step(() => revert());
+    step(() => { focusCue(0); $('#edText').setSelectionRange(2, 2); splitCue(); });
+    step(() => { S.query = '政府'; $('#replaceWith').value = '$&官方'; replaceAll(); });
+    const n = H.undo.length, back = [], forth = [];
+    for (let i = states.length - 2; i >= 0; i--) { undo(); back.push(snap() === states[i]); }
+    for (let i = 1; i < states.length; i++) { redo(); forth.push(snap() === states[i]); }
+    return { ok: [...back, ...forth].every(Boolean), n, literal: S.cues[2].text, last: H.redo.length };
+  }, srt('我們希忘', '政府正是'), mergeJSON);
+  assert.deepEqual(r, { ok: true, n: 8, literal: '$&官方正視它', last: 0 });
+});
+
+test('連續打字算一步，⌘Z 可以復原，搜尋框保留瀏覽器自己的復原', async () => {
+  await run(t => {
+    loadSRT('e.srt', t); focusCue(0);
+    for (const v of ['原文一', '原文一二', '原文一二三']) { $('#edText').value = v; $('#edText').dispatchEvent(new Event('input', { bubbles: true })); }
+    $('#search').focus();
+  }, srt('原文'));
+  await key('KeyZ', 'z', { ctrlKey: true });
+  assert.equal(await run(() => S.cues[0].text), '原文一二三');
+  await run(() => $('#edText').focus());
+  await key('KeyZ', 'z', { ctrlKey: true });
+  assert.deepEqual(await run(() => [S.cues[0].text, $('#edText').value, H.undo.length]), ['原文', '原文', 0]);
+});
+
+test('拆分：時間相接、待確認項目跟著可疑詞走，可存檔還原', async () => {
+  const r = await run(t => {
+    loadSRT('e.srt', t); loadJSON('e.json', '[{"index":1,"target":"丁","suggestion":"甲乙丙釘","candidates":["釘"]}]');
+    $('#edText').setSelectionRange(0, 0); splitCue(); const refused = S.cues.length;
+    $('#edText').setSelectionRange(1, 1); splitCue();
+    restoreSnapshot(JSON.parse(JSON.stringify(snapshot())));
+    return { refused, cues: S.cues.map(c => [c.text, c.start, c.end, c.reviews.length, isEdited(c)]), sug: S.cues[1].reviews[0].suggestion };
+  }, '1\n00:00:01,000 --> 00:00:03,000\n甲乙丙丁\n');
+  assert.deepEqual(r, { refused: 1, cues: [['甲', 1, 1.5, 0, true], ['乙丙丁', 1.5, 3, 1, true]], sug: '' });
+});
+
+test('全部取代：特殊字元照字面比對', async () => {
+  const r = await run(t => {
+    loadSRT('e.srt', t); toggleReplace(); S.query = 'a.(b'; $('#replaceWith').value = 'X'; renderReplace();
+    const label = $('#btnReplaceAll').textContent; replaceAll();
+    return [label, S.cues.map(c => c.text)];
+  }, srt('A.(b 和 a.(b', 'axxb'));
+  assert.deepEqual(r, ['全部取代 2 處', ['X 和 X', 'axxb']]);
+});
+
+test('匯出前檢查：列出問題並可跳過去，沒有問題就直接匯出', async () => {
+  const r = await run(t => {
+    let out = 0; download = () => { out++; };
+    loadSRT('e.srt', t); exportSRT(); const clean = [out, $('#checkDlg').open];
+    S.cues[1].end = 3.5; S.cues[0].end = 1; exportSRT();
+    const titles = [...document.querySelectorAll('#checkDlg .issue > b')].map(b => b.textContent);
+    $('#checkDlg [data-go="1"]').click();
+    const jumped = [S.focus, $('#checkDlg').open, out];
+    exportSRT(); $('#checkDlg [data-export]').click();
+    return { clean, titles, jumped, out };
+  }, srt('甲', '乙', '丙'));
+  assert.deepEqual(r, { clean: [1, false], titles: ['1 句的結束時間沒有晚於開始時間', '1 句和下一句的時間重疊'], jumped: [1, false, 1], out: 2 });
+});
+
+test('進度管理：列出與刪除舊進度，保留目前的進度與偏好', async () => {
+  const r = await run(t => {
+    localStorage.setItem('subproof:prefs', '{}'); localStorage.setItem('other', 'x');
+    loadSRT('a:<b>.srt', t); saveNow(); loadSRT('b.srt', t); openSaves();
+    const names = listSaves().map(x => [x.name, x.current]).sort();
+    $('#savesDlg [data-del]').click();
+    return { names, left: Object.keys(localStorage).filter(k => k !== S.key).sort(), cur: !!localStorage.getItem(S.key), asked: asked.length };
+  }, srt('甲'));
+  assert.deepEqual(r, { names: [['a:<b>.srt', false], ['b.srt', true]], left: ['other', 'subproof:prefs'], cur: true, asked: 1 });
+});
+
+test('鍵盤操作：清單可連續移動並略過隱藏的句子，按鈕上的 Space 與 Enter 不會被攔走', async () => {
+  await run(t => { loadSRT('e.srt', t); S.cues[1].text = '隱藏'; S.cues[1].o.text = '隱藏'; S.query = '顯示'; afterDataChange(); focusCue(0, { stay: true }); }, srt('顯示一', '乙', '顯示二', '顯示三'));
+  await key('ArrowDown', 'ArrowDown'); await key('ArrowDown', 'ArrowDown');
+  assert.deepEqual(await run(() => [S.focus, document.activeElement.dataset.i]), [3, '3']);
+  await key('Enter', 'Enter');
+  assert.equal(await run(() => document.activeElement.id), 'edText');
+  const stolen = await run(() => ['Enter', ' '].map(k => { $('#btnLoop').focus(); return !$('#btnLoop').dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); }));
+  assert.deepEqual(stolen, [false, false]);
+  assert.deepEqual(await run(() => ['#fMedia', '#fSrt', '#fJson'].map(q => { $(q).focus(); return document.activeElement.id; })), ['fMedia', 'fSrt', 'fJson']);
+});
+
+test('文字與底色的對比至少 4.5:1（深色與淺色）', async () => {
+  for (const value of ['light', 'dark']) {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }] });
+    const low = await run(() => {
+      const css = getComputedStyle(document.documentElement);
+      const lum = v => { const h = css.getPropertyValue('--' + v).trim(); const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+      return [['text', 'bg'], ['muted', 'panel'], ['muted', 'bg'], ['muted', 'panel2'], ['accent', 'panel'], ['accent', 'accent-soft'], ['accent-text', 'accent'], ['typo', 'typo-soft'], ['unclear', 'unclear-soft'], ['merge', 'merge-soft'], ['done', 'done-soft'], ['edited', 'accent-soft'], ['ins-text', 'ins'], ['del-text', 'del']]
+        .map(([a, b]) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return [a, b, +((x + .05) / (y + .05)).toFixed(2)]; }).filter(x => x[2] < 4.5);
+    });
+    assert.deepEqual(low, [], value);
+  }
+  await send('Emulation.setEmulatedMedia', { features: [] });
+});
+
 test('index.html 與 docs/json-format.md 的 AI 提示詞一致', async () => {
   const doc = read('docs/json-format.md').match(/````text\n([\s\S]*?)````/)[1];
   assert.equal(await run(() => AI_PROMPT), doc);

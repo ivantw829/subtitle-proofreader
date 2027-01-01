@@ -27,10 +27,10 @@
 <style>
 :root {
   --bg: #f6f5f2; --panel: #ffffff; --panel2: #f0efeb; --text: #1d1d1f; --muted: #6b6b70; --line: #e2e0da;
-  --accent: #2f6fde; --accent-soft: #e6eefc; --accent-text: #ffffff;
-  --typo: #d9801a; --typo-soft: #fdf1e1; --unclear: #d64545; --unclear-soft: #fbe7e7; --merge: #3a7bd5; --merge-soft: #e4eefb;
-  --done: #2f9e5b; --done-soft: #e3f4ea; --edited: #7a5bd6;
-  --ins: #d3f0db; --ins-text: #15663a; --del: #f9dada; --del-text: #a12a2a; --tgt: #fff1b8;
+  --accent: #2b67d1; --accent-soft: #e6eefc; --accent-text: #ffffff;
+  --typo: #a65a00; --typo-soft: #fdf1e1; --unclear: #c23030; --unclear-soft: #fbe7e7; --merge: #a03a8c; --merge-soft: #f8e8f5;
+  --done: #2b67d1; --done-soft: #e6eefc; --edited: #6a48cc;
+  --ins: #d3e4ff; --ins-text: #174a9c; --del: #f9dada; --del-text: #a12a2a; --tgt: #fff1b8;
   --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
   --radius: 10px;
 }
@@ -38,13 +38,17 @@
   :root {
     --bg: #141416; --panel: #1d1d20; --panel2: #27272b; --text: #ececef; --muted: #9a9aa2; --line: #333339;
     --accent: #6b9cff; --accent-soft: #1f2a44; --accent-text: #0d1424;
-    --typo: #f0a64a; --typo-soft: #3a2c17; --unclear: #ff6b6b; --unclear-soft: #3d1f22; --merge: #6fa8ff; --merge-soft: #1c2a40;
-    --done: #4cc47f; --done-soft: #17321f; --edited: #a68cff;
-    --ins: #1d3d28; --ins-text: #8be0a8; --del: #4a2427; --del-text: #ff9c9c; --tgt: #4a4020;
+    --typo: #f0a64a; --typo-soft: #3a2c17; --unclear: #ff6b6b; --unclear-soft: #3d1f22; --merge: #e58ad2; --merge-soft: #3a1f35;
+    --done: #6b9cff; --done-soft: #1f2a44; --edited: #a68cff;
+    --ins: #20385f; --ins-text: #a9c8ff; --del: #4a2427; --del-text: #ff9c9c; --tgt: #4a4020;
     --shadow: none;
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg); color: var(--text);
@@ -63,20 +67,30 @@ header {
   display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line);
   background: var(--panel); flex-wrap: wrap;
 }
-header h1 { font-size: 16px; margin: 0 6px 0 0; font-weight: 650; letter-spacing: .02em; }
+header h1 { font-size: 16px; margin: 0 6px 0 0; font-weight: 650; letter-spacing: .02em; white-space: nowrap; }
 .pill {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
-  border: 1px dashed var(--line); background: var(--panel2); cursor: pointer; max-width: 260px; font-size: 13px;
+  border: 1px dashed var(--line); background: var(--panel2); cursor: pointer; max-width: 250px; font-size: 13px;
 }
 .pill:hover { border-color: var(--accent); }
-.pill b { font-weight: 600; color: var(--muted); }
+.pill b { font-weight: 600; color: var(--muted); white-space: nowrap; }
 .pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill.ok { border-style: solid; border-color: var(--done); background: var(--done-soft); }
 .pill.ok b { color: var(--done); }
-.pill input { display: none; }
+.pill { position: relative; }
+.pill input { position: absolute; inset: 0; opacity: 0; width: 100%; pointer-events: none; } /* stays focusable for keyboard users */
+.pill:focus-within:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.icons { display: inline-flex; gap: 4px; }
+.icon {
+  width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--muted);
+  display: inline-grid; place-items: center; text-decoration: none; font-weight: 700;
+}
+.icon:hover:not(:disabled) { background: var(--panel2); color: var(--text); }
+.icon:disabled { opacity: .35; cursor: not-allowed; }
+.icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .spacer { flex: 1; }
-.progress { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.bar { width: 120px; height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; }
+.progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); padding: 8px 14px 0; background: var(--panel); white-space: nowrap; }
+.bar { flex: 1; height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--done); transition: width .2s; }
 .btn {
   border: 1px solid var(--line); background: var(--panel); padding: 6px 12px; border-radius: 8px;
@@ -97,7 +111,23 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(3
   body { overflow: auto; }
   main { grid-template-columns: 1fr; }
   #left { border-right: 0; overflow: visible; }
-  #right { min-height: 70vh; }
+  #right { height: 75vh; }
+  html, body { height: auto; }
+  header { padding: 8px 12px; gap: 8px; }
+  #left { padding: 12px; }
+}
+@media (max-width: 600px) {
+  .pill { padding: 5px 10px; max-width: calc(50% - 4px); }
+  header h1 { flex: 1; }
+  header .icons { order: 1; }
+  header .pill, header .prompt-btns, header .btn { order: 2; }
+  header .spacer { display: none; }
+  .btn kbd, .chip kbd { display: none; }
+  .btn.small, .seg button { min-height: 34px; }
+  .actions .spacer { display: none; }
+  #btnDone { width: 100%; justify-content: center; min-height: 44px; }
+  input[type=search], input[type=text], .tin { font-size: 16px; }
+  .tin { width: 128px; }
 }
 
 /* ---------- player ---------- */
@@ -118,8 +148,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(3
 }
 .overlay:empty, .overlay span:empty { display: none; }
 .player.audio .overlay, .player.empty .overlay { display: none; }
-.audio-line { font-size: 16px; min-height: 1.6em; text-align: center; color: var(--text); white-space: pre-wrap; }
-.audio-line:empty::before { content: " "; }
+.audio-line { font-size: 18px; line-height: 1.5; min-height: calc(1.5em + 24px); padding: 12px 16px; text-align: center; white-space: pre-wrap; background: var(--panel2); border-radius: 8px; }
+.audio-line:empty::before { content: "播放時，這裡會顯示目前的字幕"; color: var(--muted); font-size: 13px; }
 
 .timeline { position: relative; height: 18px; background: var(--panel2); border-radius: 4px; cursor: pointer; overflow: hidden; }
 .timeline .mk { position: absolute; top: 3px; bottom: 3px; width: 3px; border-radius: 1px; margin-left: -1px; }
@@ -184,7 +214,7 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
 /* ---------- list ---------- */
 .listbar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
 .listbar .count { color: var(--muted); font-size: 12px; margin-left: auto; }
-.listbar input[type=search] { flex: 1 1 120px; min-width: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.listbar input[type=search] { flex: 1 1 70px; min-width: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
 .notice { background: var(--typo-soft); padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--line); }
 #warn { display: none; background: var(--typo-soft); color: var(--text); padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--line); }
 #warn.show { display: block; }
@@ -207,14 +237,13 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
 .row .rn { color: var(--muted); font-size: 12px; text-align: right; padding-top: 2px; }
 .row .rt { color: var(--muted); font: 12px ui-monospace, Menlo, monospace; padding-top: 3px; }
 .row .rx { white-space: pre-wrap; word-break: break-all; }
-.row .rm { font-size: 11px; color: var(--edited); padding-top: 3px; }
+.row .ck { color: var(--done); font-weight: 700; }
+.row:focus-visible { outline-offset: -2px; }
+.row .rm { white-space: nowrap; font-size: 11px; color: var(--edited); padding-top: 3px; }
 .row.focus { background: var(--accent-soft) !important; box-shadow: inset 3px 0 0 var(--accent); }
 .row.playing .rt { color: var(--accent); font-weight: 700; }
 .row.hide { display: none; }
 .empty-list { padding: 32px 24px; color: var(--muted); text-align: center; }
-.empty-list .drops { display: grid; gap: 10px; margin: 18px auto 0; max-width: 360px; text-align: left; }
-.empty-list .drops div { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; background: var(--panel); }
-.empty-list .drops b { color: var(--text); }
 .empty-list a { color: var(--accent); }
 
 /* ---------- misc ---------- */
@@ -222,18 +251,50 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
 #drop.show { display: grid; }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 8px; opacity: 0; transition: .2s; pointer-events: none; z-index: 60; font-size: 13px; }
 #toast.show { opacity: 1; transform: translateX(-50%); }
-.fab-group { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 8px; z-index: 20; }
-.fab {
-  width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel);
-  color: var(--text); font-weight: 700; box-shadow: var(--shadow);
-  display: grid; place-items: center; text-decoration: none; padding: 0;
+.welcome main, body:not(.welcome) #welcome, .welcome #btnExport, .welcome #btnRemain, .welcome .edit-icons { display: none; }
+/* the cards stand in for the header pills; the inputs stay focusable and light up their card */
+.welcome header .pill { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body:has(#fMedia:focus-visible) .wcard[for=fMedia], body:has(#fSrt:focus-visible) .wcard[for=fSrt], body:has(#fJson:focus-visible) .wcard[for=fJson] { outline: 2px solid var(--accent); outline-offset: 2px; }
+#welcome { flex: 1; overflow: auto; padding: 48px 20px; }
+#welcome .in { max-width: 860px; margin: 0 auto; }
+#welcome h2 { font-size: 26px; margin: 0 0 6px; line-height: 1.35; }
+#welcome p { color: var(--muted); margin: 0; font-size: 15px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 28px 0 18px; }
+.wcard {
+  display: flex; flex-direction: column; gap: 6px; padding: 20px; cursor: pointer; background: var(--panel);
+  border: 1.5px dashed var(--line); border-radius: 12px;
 }
-.fab:hover { border-color: var(--accent); color: var(--accent); }
-#aboutBtn { font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: var(--muted); }
-#help { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; place-items: center; z-index: 70; padding: 16px; }
-#help.show { display: grid; }
-#help .card { background: var(--panel); border-radius: 12px; padding: 20px 24px; max-width: 520px; width: 100%; max-height: 90vh; overflow: auto; }
-#help h2 { margin: 0 0 12px; font-size: 16px; }
+.wcard:hover { border-color: var(--accent); }
+.wcard b { font-size: 16px; }
+.wcard .need { font-size: 12px; font-weight: 600; color: var(--muted); }
+.wcard small { font-size: 13px; color: var(--muted); flex: 1; }
+.wcard .pick { color: var(--accent); font-weight: 600; font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
+.wcard.ok { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
+.ask { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.ask div { flex: 1 1 300px; }
+.ask div span { display: block; color: var(--muted); font-size: 13px; }
+@media (max-width: 700px) { .cards { grid-template-columns: 1fr; gap: 10px; margin: 20px 0 12px; } .wcard { padding: 14px 16px; } #welcome { padding: 24px 16px; } }
+dialog {
+  border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 12px; padding: 20px 24px;
+  width: min(560px, calc(100vw - 32px)); max-height: 88vh; overflow: auto; box-shadow: 0 12px 48px rgba(0,0,0,.25);
+}
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog h2 { margin: 0 0 12px; font-size: 17px; }
+.dlg-foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 18px; }
+.issue { margin: 0 0 14px; }
+.issue b { font-size: 14px; }
+.issue ul, .saves { list-style: none; margin: 6px 0 0; padding: 0; max-height: 190px; overflow: auto; }
+.issue li button { width: 100%; text-align: left; border: 0; background: none; padding: 5px 8px; border-radius: 6px; font-size: 13px; }
+.issue li button:hover { background: var(--panel2); }
+.issue li small { color: var(--muted); margin-right: 6px; }
+.saves { max-height: 46vh; }
+.saves li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.saves li > div { flex: 1; min-width: 0; }
+.saves b { display: block; overflow-wrap: anywhere; font-size: 14px; }
+.saves small, .dim { color: var(--muted); font-size: 12.5px; }
+.replace { display: flex; gap: 8px; padding: 0 14px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; align-items: center; }
+.replace input { flex: 1 1 140px; min-width: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.listbar:has(+ .replace:not([hidden])) { border-bottom: 0; }
 #help table { border-collapse: collapse; width: 100%; font-size: 13px; }
 #help td { padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
 #help td:first-child { white-space: nowrap; width: 1%; padding-right: 14px; }
@@ -243,18 +304,38 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
 #help .help-foot a:hover { text-decoration: underline; }
 </style>
 </head>
-<body>
+<body class="welcome">
 <header>
   <h1>字幕校對</h1>
-  <label class="pill" id="pMedia"><b>影音</b><span>選擇檔案</span><input type="file" accept="video/*,audio/*,.mkv,.m4a,.flac"></label>
-  <label class="pill" id="pSrt"><b>SRT</b><span>選擇檔案</span><input type="file" accept=".srt"></label>
-  <label class="pill" id="pJson"><b>待確認 JSON</b><span>選擇檔案</span><input type="file" accept=".json,application/json,.txt"></label>
-  <span class="seg prompt-btns"><button id="btnCopyPrompt" title="複製給 Claude／Gemini 產生待確認 JSON 用的提示詞">複製 AI 提示詞</button><button id="btnPrompt" title="下載成 .txt 檔">下載</button></span>
+  <label class="pill" id="pMedia"><b>影音</b><span>選擇檔案</span><input id="fMedia" type="file" aria-label="選擇影音檔" accept="video/*,audio/*,.mkv,.m4a,.flac"></label>
+  <label class="pill" id="pSrt"><b>SRT</b><span>選擇檔案</span><input id="fSrt" type="file" aria-label="選擇 SRT 字幕檔" accept=".srt"></label>
+  <label class="pill" id="pJson"><b>待確認 JSON</b><span>選擇檔案</span><input id="fJson" type="file" aria-label="選擇待確認 JSON" accept=".json,application/json,.txt"></label>
+  <span class="seg prompt-btns" id="promptBtns" hidden><button class="cp-prompt" title="複製給 Claude／Gemini 產生待確認 JSON 用的提示詞">複製 AI 提示詞</button><button class="dl-prompt" title="下載成 .txt 檔">下載</button></span>
   <div class="spacer"></div>
-  <div class="progress"><span id="progText">—</span><div class="bar"><i id="progBar"></i></div></div>
+  <span class="icons edit-icons">
+    <button class="icon" id="btnUndo" disabled aria-label="復原"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+    <button class="icon" id="btnRedo" disabled aria-label="重做"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h3"/></svg></button>
+  </span>
+  <span class="icons">
+    <button class="icon" id="btnSaves" title="管理校對進度" aria-label="管理校對進度"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></button>
+    <button class="icon" id="helpBtn" title="快捷鍵（?）" aria-label="快捷鍵">?</button>
+    <a class="icon" id="aboutBtn" href="about.html" target="_blank" rel="noopener" title="專案說明" aria-label="專案說明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></svg></a>
+  </span>
   <button class="btn" id="btnRemain" disabled title="匯出還沒處理完的待確認項目（同樣的 JSON 格式）">匯出未處理</button>
   <button class="btn primary" id="btnExport" disabled>匯出 SRT</button>
 </header>
+
+<section id="welcome"><div class="in">
+  <h2>載入檔案，開始校對</h2>
+  <p>把檔案一起拖進視窗，或分別點選，順序不拘。檔案只在你的瀏覽器裡處理，不會上傳。</p>
+  <div class="cards">
+    <label class="wcard" for="fMedia"><span class="need">聽音確認用</span><b>影片或音訊</b><small>mp4、mov、mp3、m4a、wav 等</small><span class="pick">選擇檔案</span></label>
+    <label class="wcard" for="fSrt"><span class="need">必要</span><b>SRT 字幕</b><small>whisper 原始字幕，或 AI 修改過的 SRT</small><span class="pick">選擇檔案</span></label>
+    <label class="wcard" for="fJson" id="wJson"><span class="need">選填</span><b>待確認 JSON</b><small>AI 標出需要人工聽的句子</small><span class="pick">選擇檔案</span></label>
+  </div>
+  <div class="ask"><div><b>還沒有待確認 JSON？</b><span>把提示詞連同 SRT（和音訊）交給 Claude、Gemini 等 AI，就會幫你列出可疑的句子。</span></div>
+    <button class="btn cp-prompt">複製 AI 提示詞</button><button class="btn dl-prompt">下載</button></div>
+</div></section>
 
 <main>
   <section id="left">
@@ -265,18 +346,18 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
     </div>
     <div class="audio-line" id="audioLine" hidden></div>
     <div class="media-warn" id="mediaWarn" hidden></div>
-    <div class="timeline" id="timeline" title="點擊跳到該位置；色塊是待確認句"><div class="ph" id="ph"></div></div>
+    <div class="timeline" id="timeline" aria-hidden="true" title="點擊跳到該位置；色塊是待確認句"><div class="ph" id="ph"></div></div>
     <div class="controls">
       <button class="btn small toggle on" id="btnLoop" title="循環播放目前這句">循環本句</button>
-      <label>前留白 <input type="number" id="pre" step="0.1" min="0" value="0.5"> 秒</label>
-      <label>後留白 <input type="number" id="post" step="0.1" min="0" value="0.3"> 秒</label>
+      <span class="seg" id="speeds" role="group" aria-label="播放速度"></span>
       <label><input type="checkbox" id="autoplay" checked> 選句時自動播放</label>
-      <span class="seg" id="speeds"></span>
+      <span class="pad" title="播放時，在句子前後多播幾秒">前後留白 <input type="number" id="pre" aria-label="前留白秒數" step="0.1" min="0" value="0.5"> <input type="number" id="post" aria-label="後留白秒數" step="0.1" min="0" value="0.3"> 秒</span>
     </div>
     <div class="editor blank" id="editor">載入 SRT 和待確認 JSON 後，這裡會顯示目前要校對的句子。</div>
   </section>
 
   <section id="right">
+    <div class="progress"><span id="progText">—</span><div class="bar"><i id="progBar"></i></div><span class="count" id="count"></span></div>
     <div class="listbar">
       <span class="seg" id="filters">
         <button data-f="all" class="on">全部</button>
@@ -284,32 +365,25 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
         <button data-f="pending">未處理</button>
         <button data-f="edited">已修改</button>
       </span>
-      <input type="search" id="search" placeholder="搜尋字幕">
-      <span class="count" id="count"></span>
+      <input type="search" id="search" placeholder="搜尋字幕" aria-label="搜尋字幕">
+      <button class="btn small toggle" id="btnReplace" aria-expanded="false" aria-controls="replaceBar">取代</button>
     </div>
-    <div class="notice" id="saveWarn" role="alert" hidden><b>進度沒有存進瀏覽器</b>，可能是儲存空間已滿或被瀏覽器封鎖。關閉分頁前請先匯出 SRT，以免修改遺失。</div>
+    <div class="replace" id="replaceBar" hidden>
+      <input type="text" id="replaceWith" placeholder="取代為（留空就是刪除）" aria-label="取代為">
+      <button class="btn small" id="btnReplaceAll" disabled>全部取代</button>
+    </div>
+    <div class="notice" id="saveWarn" role="alert" hidden><b>進度沒有存進瀏覽器</b>，可能是儲存空間已滿或被瀏覽器封鎖。關閉分頁前請先匯出 SRT，以免修改遺失。<button class="btn small" id="btnFree">清理舊進度</button></div>
     <div class="notice" id="backupBar" hidden><span id="backupText"></span> <button class="btn small" id="btnBackup" title="目前的進度會改存成備份，可以再換回來">換成這份進度</button></div>
     <div id="warn"></div>
-    <div id="list">
-      <div class="empty-list">
-        把三個檔案一起拖進視窗即可開始（順序不拘）
-        <div class="drops">
-          <div><b>影片或音訊</b>：mp4、mov、mp3、m4a、wav…</div>
-          <div><b>SRT 字幕</b>：whisper 原始字幕，或 AI 修改過的 SRT</div>
-          <div><b>待確認 JSON</b>：AI 標出需要人工聽的句子（AI 提示詞：<a href="#" class="cp-prompt">複製</a>／<a href="#" class="dl-prompt">下載</a>）</div>
-        </div>
-      </div>
-    </div>
+    <div id="list" role="listbox" aria-label="字幕清單" tabindex="0"><div class="empty-list">載入 SRT 後，字幕會列在這裡。<p><label class="btn" for="fSrt">選擇 SRT 字幕檔</label></p></div></div>
   </section>
 </main>
 
-<div class="fab-group">
-  <a id="aboutBtn" class="fab" href="about.html" target="_blank" rel="noopener" title="專案說明" aria-label="專案說明">i</a>
-  <button id="helpBtn" class="fab" title="快捷鍵（?）" aria-label="快捷鍵">?</button>
-</div>
-<div id="help"><div class="card" id="helpCard"></div></div>
+<dialog id="help" aria-label="快捷鍵"><div id="helpCard"></div></dialog>
+<dialog id="checkDlg" aria-label="匯出前檢查"></dialog>
+<dialog id="savesDlg" aria-label="校對進度"></dialog>
 <div id="drop">放開以載入檔案</div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 'use strict';
@@ -517,6 +591,45 @@ function applyItems(items) {
   toast(`已載入 ${n} 個待確認項目` + (S.unmatched.length ? `，${S.unmatched.length} 個對不上` : ''));
 }
 
+/* ---------------- undo / redo ----------------
+   Call record() before changing anything. An entry keeps the cue order plus copies of the cues about to
+   change; undoing restores them in place, so older entries still point at the same objects. */
+const H = { undo: [], redo: [] };
+const capture = (label, objs) => ({ label, objs: objs.map(c => [c, structuredClone(c)]), order: S.cues.slice(), focus: S.cues[S.focus], unmatched: S.unmatched });
+function record(label, objs, key) {
+  const last = H.undo[H.undo.length - 1], now = Date.now();
+  H.redo = [];
+  // continuous typing / nudging on one cue is a single step
+  if (key && last && last.key === key && last.objs[0][0] === objs[0] && now - last.at < 1500) last.at = now;
+  else {
+    H.undo.push({ ...capture(label, objs), key, at: now });
+    if (H.undo.length > 200) H.undo.shift();
+  }
+  renderHistory();
+}
+function clearHistory() { H.undo = []; H.redo = []; renderHistory(); }
+function renderHistory() {
+  for (const [id, list, name, k] of [['#btnUndo', H.undo, '復原', `${MOD}Z`], ['#btnRedo', H.redo, '重做', isMac ? '⇧⌘Z' : 'Ctrl+Y']]) {
+    const top = list[list.length - 1], b = $(id);
+    b.disabled = !top; b.title = top ? `${name}：${top.label}（${k}）` : `${name}（${k}）`;
+  }
+}
+function travel(from, to, name) {
+  const en = from.pop();
+  if (!en) { toast(`沒有可以${name}的動作`); return; }
+  if (from.length) from[from.length - 1].key = null; // later typing starts a new step
+  to.push(capture(en.label, en.objs.map(o => o[0])));
+  const moved = en.order.length !== S.cues.length ? en.order.findIndex((c, i) => c !== S.cues[i]) : -1;
+  for (const [c, copy] of en.objs) { for (const k of Object.keys(c)) delete c[k]; Object.assign(c, copy); }
+  S.cues = en.order; S.unmatched = en.unmatched;
+  const target = moved >= 0 ? moved : S.cues.indexOf(en.objs[0]?.[0] ?? en.focus);
+  S.focus = -1; afterDataChange(); renderHistory();
+  if (target >= 0) focusCue(target, { play: false }); else renderEditor();
+  toast(`已${name}：${en.label}`);
+}
+const undo = () => travel(H.undo, H.redo, '復原');
+const redo = () => travel(H.redo, H.undo, '重做');
+
 /* ---------------- persistence ---------------- */
 function save() {
   if (!S.key) return;
@@ -534,17 +647,17 @@ function saveNow() {
 function snapshot() {
   return {
     v: 1, savedAt: Date.now(), focus: S.focus, unmatched: S.unmatched,
-    cues: S.cues.map(c => ({ n: c.num, s: c.start, e: c.end, t: c.text, o: c.o, r: c.reviews, d: c.done, ...(c.parts ? { p: c.parts, b: c.base } : {}) })),
+    cues: S.cues.map(c => ({ n: c.num, s: c.start, e: c.end, t: c.text, o: c.o, r: c.reviews, d: c.done, ...(c.parts ? { p: c.parts, b: c.base } : {}), ...(c.split ? { x: 1 } : {}) })),
   };
 }
 function restoreSnapshot(d) {
-  S.cues = d.cues.map(c => ({ num: c.n, start: c.s, end: c.e, text: c.t, o: c.o, reviews: c.r || [], done: !!c.d, ...(c.p ? { parts: c.p, base: c.b } : {}) }));
+  S.cues = d.cues.map(c => ({ num: c.n, start: c.s, end: c.e, text: c.t, o: c.o, reviews: c.r || [], done: !!c.d, ...(c.p ? { parts: c.p, base: c.b } : {}), ...(c.x ? { split: true } : {}) }));
   S.unmatched = d.unmatched || [];
   S.focus = Math.min(d.focus ?? -1, S.cues.length - 1);
 }
 /* 選擇「重新開始」時，舊進度留一份備份，可以隨時和目前的進度互換 */
 const backupKey = key => key.replace(/^subproof:/, 'subproof-backup:');
-const hasWork = d => d.cues.some(c => c.d || c.p || c.t !== c.o.text || c.s !== c.o.start || c.e !== c.o.end);
+const hasWork = d => d.cues.some(c => c.d || c.p || c.x || c.t !== c.o.text || c.s !== c.o.start || c.e !== c.o.end);
 function backupSaved(key, d) {
   if (!hasWork(d)) return true; // nothing to lose; keep any earlier backup
   try { localStorage.setItem(backupKey(key), JSON.stringify(d)); return true; } catch (_) { return false; }
@@ -562,13 +675,42 @@ function swapBackup() {
     else localStorage.removeItem(backupKey(S.key));
   } catch (_) { toast('瀏覽器空間不足，無法切換，兩份進度都維持原樣', 4000); return; }
   const focus = d.focus ?? -1;
-  restoreSnapshot(d);
+  restoreSnapshot(d); clearHistory();
   S.focus = -1; afterDataChange(); renderEditor(); saveNow(); renderBackup();
   if (focus >= 0) focusCue(Math.min(focus, S.cues.length - 1), { play: false });
   toast('已換成備份的進度');
 }
 function loadSaved(key) {
   try { const d = JSON.parse(localStorage.getItem(key) || 'null'); return d && d.v === 1 ? d : null; } catch (_) { return null; }
+}
+
+/* 進度管理：列出這個瀏覽器裡存過的每一份進度 */
+function listSaves() {
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i), m = key.match(/^subproof(-backup)?:(.+):[0-9a-f]+$/s);
+    const d = m && loadSaved(key);
+    if (!d) continue;
+    const rv = d.cues.filter(c => c.r?.length);
+    out.push({ key, name: m[2], backup: !!m[1], at: d.savedAt, size: (key.length + localStorage.getItem(key).length) * 2,
+      total: d.cues.length, rv: rv.length, done: rv.filter(c => c.d).length, current: key === S.key });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+const fmtSize = n => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`;
+function renderSaves() {
+  const list = listSaves(), old = list.filter(x => !x.current);
+  $('#savesDlg').innerHTML = `<h2>校對進度</h2>
+    <div class="dim">${list.length ? `進度只存在這個瀏覽器裡，共 ${list.length} 份、約 ${fmtSize(list.reduce((n, x) => n + x.size, 0))}。載入同一份 SRT 就能接續。` : '這個瀏覽器裡還沒有校對進度。載入 SRT 後會自動儲存。'}</div>
+    <ul class="saves">${list.map(x => `<li><div><b>${esc(x.name)}${x.backup ? '（備份）' : ''}</b><small>${new Date(x.at).toLocaleString()}・${x.total} 句${x.rv ? `・已處理 ${x.done} / ${x.rv}` : ''}・${fmtSize(x.size)}</small></div>${
+      x.current ? '<small>使用中</small>' : `<button class="btn small" data-del="${esc(x.key)}" aria-label="刪除 ${esc(x.name)}${x.backup ? ' 的備份' : ''}">刪除</button>`}</li>`).join('')}</ul>
+    <div class="dlg-foot">${old.length > 1 ? `<button class="btn" data-delall>刪除其他 ${old.length} 份</button>` : ''}<button class="btn primary" data-close>關閉</button></div>`;
+}
+function openSaves() { saveNow(); renderSaves(); $('#savesDlg').showModal(); }
+function deleteSaves(keys, msg) {
+  if (!confirm(msg)) return;
+  keys.forEach(k => localStorage.removeItem(k));
+  renderBackup(); saveNow(); renderSaves();
 }
 
 /* ---------------- loading ---------------- */
@@ -584,13 +726,22 @@ async function handleFiles(files) {
     else toast(`不認得的檔案類型：${f.name}`);
   }
 }
-function setPill(id, name) { const p = $(id); p.classList.add('ok'); p.querySelector('span').textContent = name; p.title = name; }
-function clearPill(id) { const p = $(id); p.classList.remove('ok'); p.querySelector('span').textContent = '選擇檔案'; p.title = ''; }
+function setPill(id, name) { const p = $(id); p.classList.add('ok'); p.querySelector('span').textContent = name; p.title = name; syncChrome(); }
+function clearPill(id) { const p = $(id); p.classList.remove('ok'); p.querySelector('span').textContent = '選擇檔案'; p.title = ''; syncChrome(); }
+// welcome screen until there is something to work on; the prompt buttons only matter before a JSON is loaded
+function syncChrome() {
+  const json = $('#pJson').classList.contains('ok'), welcome = !S.cues.length && !S.media;
+  document.body.classList.toggle('welcome', welcome);
+  $('#promptBtns').hidden = welcome || json;
+  $('#wJson').classList.toggle('ok', json);
+  $('#wJson .pick').textContent = json ? `已載入 ${$('#pJson span').textContent}` : '選擇檔案';
+}
 
 function loadMedia(f) {
   if (video.src) URL.revokeObjectURL(video.src);
   video.src = URL.createObjectURL(f);
   const audio = /^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|flac|ogg|oga|opus)$/i.test(f.name);
+  S.media = true;
   const p = $('#player'); p.classList.remove('empty'); p.classList.toggle('audio', audio);
   $('#audioLine').hidden = !audio;
   setPill('#pMedia', f.name);
@@ -636,6 +787,7 @@ function loadSRT(name, text) {
     S.unmatched = []; S.focus = -1;
     if (!S.pendingItems) clearPill('#pJson'); // the previous list does not apply to this SRT
   }
+  clearHistory();
   setPill('#pSrt', name);
   renderBackup();
   if (S.pendingItems) {
@@ -656,6 +808,7 @@ function loadJSON(name, text) {
   setPill('#pJson', name);
   if (!S.cues.length) { S.pendingItems = items; toast(`已讀取 ${items.length} 個待確認項目，載入 SRT 後套用`); return; }
   if (S.cues.some(c => c.reviews.length) && !confirm('要用這份 JSON 取代目前的待確認清單嗎？\n（文字修改會保留，「已完成」狀態會重設）')) return;
+  if (H.undo.length || S.cues.some(isReview)) record('載入待確認 JSON', S.cues);
   applyItems(items);
   afterDataChange();
   const n = nextPending(-1); if (n >= 0) focusCue(n, { play: false });
@@ -664,7 +817,7 @@ function loadJSON(name, text) {
 /* ---------------- status helpers ---------------- */
 const isReview = c => c.reviews.length > 0;
 const TYPE_LABEL = { done: '已處理', typo: '疑似錯字', unclear: '需要聽', merge: '可能同一句' };
-const isEdited = c => !!c.parts || c.text !== c.o.text || Math.abs(c.start - c.o.start) > 1e-4 || Math.abs(c.end - c.o.end) > 1e-4;
+const isEdited = c => !!c.parts || !!c.split || c.text !== c.o.text || Math.abs(c.start - c.o.start) > 1e-4 || Math.abs(c.end - c.o.end) > 1e-4;
 function status(c) {
   if (isReview(c)) return c.done ? 'done' : ['unclear', 'merge', 'typo'].find(t => c.reviews.some(r => r.type === t));
   return '';
@@ -690,10 +843,11 @@ function segment(i) {
 /* ---------------- rendering: list ---------------- */
 function rowHTML(c, i) {
   const st = status(c);
-  return `<div class="row ${st}${i === S.focus ? ' focus' : ''}" data-i="${i}">
+  const cur = i === S.focus;
+  return `<div class="row ${st}${cur ? ' focus' : ''}" data-i="${i}" role="option" aria-selected="${cur}" tabindex="${cur ? 0 : -1}">
     <span class="st"></span><span class="rn">${c.num}</span><span class="rt">${fmtShort(c.start)}</span>
     <span class="rx">${esc(c.text) || '<i style="opacity:.5">（空白，匯出時會刪除）</i>'}</span>
-    <span class="rm">${c.parts ? '已合併' : isEdited(c) ? '已修改' : ''}</span></div>`;
+    <span class="rm">${st ? `<span class="sr">${TYPE_LABEL[st]}</span>` : ''}${st === 'done' ? '<span class="ck" aria-hidden="true">✓</span> ' : ''}${c.parts ? '已合併' : c.split ? '已拆分' : isEdited(c) ? '已修改' : ''}</span></div>`;
 }
 function renderList() {
   const list = $('#list');
@@ -708,7 +862,9 @@ function updateRow(i) {
   const tmp = document.createElement('div'); tmp.innerHTML = rowHTML(S.cues[i], i);
   const nu = tmp.firstElementChild;
   if (old.classList.contains('playing')) nu.classList.add('playing');
+  const had = old === document.activeElement;
   old.replaceWith(nu);
+  if (had) nu.focus({ preventScroll: true });
   applyFilterRow(nu);
 }
 function passFilter(c) {
@@ -723,7 +879,8 @@ function applyFilterRow(row) { const i = +row.dataset.i; row.classList.toggle('h
 function applyFilter() {
   let shown = 0;
   document.querySelectorAll('#list .row').forEach(r => { applyFilterRow(r); if (!r.classList.contains('hide')) shown++; });
-  $('#count').textContent = S.cues.length ? `${shown} / ${S.cues.length} 句` : '';
+  $('#count').textContent = S.cues.length ? `顯示 ${shown} / ${S.cues.length} 句` : '';
+  renderReplace();
 }
 function renderProgress() {
   const rv = S.cues.filter(isReview), done = rv.filter(c => c.done).length;
@@ -756,6 +913,33 @@ function renderMarkers() {
     frag.appendChild(m);
   });
   tl.appendChild(frag);
+}
+/* ---------------- replace all ---------------- */
+const queryRegex = () => new RegExp(S.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+function replaceHits() {
+  if (!S.query) return { cues: [], n: 0 };
+  const re = queryRegex(); let n = 0;
+  const cues = S.cues.filter(c => { const m = c.text.match(re); n += m ? m.length : 0; return m; });
+  return { cues, n };
+}
+function renderReplace() {
+  if ($('#replaceBar').hidden) return;
+  const { n } = replaceHits(), b = $('#btnReplaceAll');
+  b.disabled = !n; b.textContent = !S.query ? '先在上方輸入要找的字' : n ? `全部取代 ${n} 處` : '找不到符合的字';
+}
+function replaceAll() {
+  const { cues, n } = replaceHits(); if (!n) return;
+  const re = queryRegex(), to = $('#replaceWith').value;
+  record(`取代 ${n} 處`, cues);
+  cues.forEach(c => { c.text = c.text.replace(re, () => to); });
+  afterDataChange(); renderEditor();
+  toast(`已在 ${cues.length} 句裡取代 ${n} 處，按 ${MOD}Z 可以復原`, 3500);
+}
+function toggleReplace() {
+  const bar = $('#replaceBar'), b = $('#btnReplace');
+  bar.hidden = !bar.hidden; b.classList.toggle('on', !bar.hidden); b.setAttribute('aria-expanded', !bar.hidden);
+  renderReplace();
+  if (!bar.hidden) $(S.query ? '#replaceWith' : '#search').focus();
 }
 function afterDataChange() { renderList(); renderProgress(); renderWarn(); renderMarkers(); save(); }
 
@@ -796,26 +980,27 @@ function renderEditor() {
   ed.innerHTML = `
     <div class="ed-head">
       <span class="num">#${c.num}</span>
-      ${st ? `<span class="badge ${st}">${TYPE_LABEL[st]}</span>` : ''}
+      ${st === 'done' ? `<span class="badge done">✓ ${TYPE_LABEL.done}</span>` : ''}
       ${isEdited(c) ? '<span class="badge edited">已修改</span>' : ''}
       <span class="when">${fmt(c.start)} → ${fmt(c.end)}</span>
       <span class="pos">${pos >= 0 ? `待確認 ${pos + 1} / ${rv.length}` : ''}</span>
     </div>
     ${prev ? `<div class="ctx"><small>上一句</small>${esc(prev.text)}</div>` : ''}
     ${reviews}
-    <textarea id="edText" spellcheck="false" rows="2">${esc(c.text)}</textarea>
+    <textarea id="edText" aria-label="字幕文字" spellcheck="false" rows="2">${esc(c.text)}</textarea>
     ${next ? `<div class="ctx"><small>下一句</small>${esc(next.text)}</div>` : ''}
     <div class="times">
-      <span class="trow"><span class="lab">開始</span><input class="tin" id="tStart" value="${fmt(c.start)}">
+      <span class="trow"><span class="lab">開始</span><input class="tin" id="tStart" aria-label="開始時間" value="${fmt(c.start)}">
         <button class="btn small" data-nudge="start,-0.1">−0.1</button><button class="btn small" data-nudge="start,0.1">+0.1</button>
         <button class="btn small" data-set="start" title="把目前播放位置設為開始（${ALT}[）">設為播放點</button></span>
-      <span class="trow"><span class="lab">結束</span><input class="tin" id="tEnd" value="${fmt(c.end)}">
+      <span class="trow"><span class="lab">結束</span><input class="tin" id="tEnd" aria-label="結束時間" value="${fmt(c.end)}">
         <button class="btn small" data-nudge="end,-0.1">−0.1</button><button class="btn small" data-nudge="end,0.1">+0.1</button>
         <button class="btn small" data-set="end" title="把目前播放位置設為結束（${ALT}]）">設為播放點</button></span>
     </div>
     <div class="actions">
       <button class="btn small" id="btnRevert" ${isEdited(c) ? '' : 'disabled'}>${c.parts ? '取消合併' : '還原原句'} <kbd>${ALT}Z</kbd></button>
       <button class="btn small" id="btnMerge" ${next ? '' : 'disabled'} title="把下一句接到這句後面，時間取兩句的頭尾">與下一句合併 <kbd>${ALT}M</kbd></button>
+      <button class="btn small" id="btnSplit" title="先把游標放在要斷開的位置，時間依字數比例分配">從游標處拆分 <kbd>${ALT}S</kbd></button>
       <button class="btn small" id="btnReplay">重播本句 <kbd>${ALT}R</kbd></button>
       <span class="spacer"></span>
       ${isReview(c) && c.done ? `<button class="btn small" id="btnUndone">改回未處理</button>` : ''}
@@ -845,15 +1030,29 @@ function validateTimes() {
 }
 
 /* ---------------- actions ---------------- */
-function focusCue(i, { play } = {}) {
+const narrow = matchMedia('(max-width: 900px)'), touch = matchMedia('(pointer: coarse)');
+function showRow(i) { // scroll only the list, never the page
+  const l = $('#list'), row = $(`#list .row[data-i="${i}"]`); if (!row) return;
+  const a = l.getBoundingClientRect(), b = row.getBoundingClientRect();
+  if (b.top < a.top) l.scrollTop -= a.top - b.top + 40;
+  else if (b.bottom > a.bottom) l.scrollTop += b.bottom - a.bottom + 40;
+}
+function stepCue(dir) { // next visible row; focus stays in the list so the keys keep working
+  let i = S.focus + dir;
+  while (i >= 0 && i < S.cues.length && !passFilter(S.cues[i])) i += dir;
+  focusCue(i, { stay: true });
+}
+function focusCue(i, { play, stay } = {}) {
   if (i < 0 || i >= S.cues.length) return;
   const prev = S.focus; S.focus = i;
   if (prev >= 0) updateRow(prev);
   updateRow(i);
-  $(`#list .row[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest' });
+  $('#list').tabIndex = -1;
+  showRow(i);
   renderEditor(); renderMarkers(); save();
   const ta = $('#edText');
-  if (ta) { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  if (stay) $(`#list .row[data-i="${i}"]`)?.focus({ preventScroll: true });
+  else if (ta && !touch.matches) { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
   if (play ?? $('#autoplay').checked) playSegment();
   else if (hasMedia()) seekTo(segment(i)[0]);
 }
@@ -874,12 +1073,13 @@ function togglePlay() {
     video.play().catch(() => {});
   } else video.pause();
 }
-function setText(v, { rerender = false } = {}) {
+function setText(v, { key, recorded } = {}) {
   const c = S.cues[S.focus]; if (!c) return;
+  if (!recorded && v !== c.text) record('修改文字', [c], key);
   c.text = v;
   const ta = $('#edText'); if (ta && ta.value !== v) ta.value = v;
   updateRow(S.focus); renderProgress(); save();
-  if (rerender) renderEditor(); else refreshEditorBits();
+  refreshEditorBits();
 }
 function applyCandidate(ri, ci) {
   const c = S.cues[S.focus]; const r = c?.reviews[ri]; if (!r) return;
@@ -893,8 +1093,9 @@ function applyCandidate(ri, ci) {
     const s = ta ? ta.selectionStart : text.length, e = ta ? ta.selectionEnd : text.length;
     pos = s; text = text.slice(0, s) + w + text.slice(e);
   }
+  record(`套用「${w}」`, [c]);
   r.cur = w;
-  setText(text);
+  setText(text, { recorded: true });
   if (ta) { ta.focus(); ta.setSelectionRange(pos, pos + w.length); }
 }
 function chipByNumber(n) {
@@ -914,6 +1115,8 @@ function applySuggestion(ri) {
 function revert() {
   const c = S.cues[S.focus]; if (!c) return;
   if (c.parts) return unmerge();
+  if (!isEdited(c)) return;
+  record('還原原句', [c]);
   c.text = c.o.text; c.start = c.o.start; c.end = c.o.end;
   c.reviews.forEach(r => r.cur = r.target);
   updateRow(S.focus); renderProgress(); renderEditor(); save();
@@ -946,18 +1149,36 @@ function mergeNext(ri) {
     base: text, reviews, done: rv.length > 0 && rv.every(c => c.done),
     parts: [structuredClone(a), structuredClone(b)], // kept so the merge can be undone
   };
+  record('合併', []);
   S.cues.splice(i, 2, merged);
   S.focus = -1; afterDataChange(); focusCue(i, { play: false });
   toast(`已把 #${a.num} 和 #${b.num} 合併成一句，按「取消合併」可以拆回來`);
 }
 function unmerge() {
   const i = S.focus, c = S.cues[i]; if (!c?.parts) return;
-  S.cues.splice(i, 1, ...c.parts);
+  record('取消合併', []);
+  S.cues.splice(i, 1, ...structuredClone(c.parts));
   S.focus = -1; afterDataChange(); focusCue(i, { play: false });
   toast('已取消合併，兩句回到合併前的內容');
 }
+function splitCue() {
+  const i = S.focus, c = S.cues[i], ta = $('#edText'); if (!c || !ta) return;
+  const left = c.text.slice(0, ta.selectionStart).trim(), right = c.text.slice(ta.selectionStart).trim();
+  if (!left || !right) { toast('先把游標放在句子中間要斷開的位置，再拆分'); ta.focus(); return; }
+  const len = s => Array.from(s.replace(/\s/g, '')).length;
+  const mid = round3(c.start + (c.end - c.start) * len(left) / (len(left) + len(right)));
+  const half = (start, end, text, reviews) => ({ num: c.num, start, end, text, o: { start, end, text }, reviews, done: c.done, split: true });
+  // whole-sentence suggestions no longer fit either half; keep the note, target and candidates
+  const toRight = r => r.type === 'merge' || (r.cur && !left.includes(r.cur) && right.includes(r.cur));
+  const own = f => structuredClone(c.reviews.filter(f)).map(r => ({ ...r, suggestion: '' }));
+  record('拆分', []);
+  S.cues.splice(i, 1, half(c.start, mid, left, own(r => !toRight(r))), half(mid, c.end, right, own(toRight)));
+  S.focus = -1; afterDataChange(); focusCue(i, { play: false });
+  toast(`已拆成兩句，時間是依字數估算的，請聽過再微調。按 ${MOD}Z 可以復原`, 4000);
+}
 function setTime(which, t) {
   const c = S.cues[S.focus]; if (!c || isNaN(t)) return;
+  record('調整時間', [c], which);
   c[which] = round3(Math.max(0, t));
   const inp = $(which === 'start' ? '#tStart' : '#tEnd'); if (inp) inp.value = fmt(c[which]);
   validateTimes(); updateRow(S.focus); renderProgress(); refreshEditorBits(); renderMarkers(); save();
@@ -976,7 +1197,7 @@ function setFromPlayhead(which) {
 }
 function doneAndNext() {
   const c = S.cues[S.focus];
-  if (c && isReview(c) && !c.done) { c.done = true; updateRow(S.focus); renderProgress(); save(); }
+  if (c && isReview(c) && !c.done) { record('完成這句', [c]); c.done = true; updateRow(S.focus); renderProgress(); save(); }
   const n = nextPending(S.focus);
   if (n < 0) { renderEditor(); renderMarkers(); toast('🎉 所有待確認項目都處理完了，可以匯出 SRT'); return; }
   focusCue(n);
@@ -1000,12 +1221,35 @@ function download(name, text, type) {
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+function exportIssues() {
+  const live = S.cues.map((c, i) => ({ c, i })).filter(x => x.c.text.trim() !== '');
+  const row = ({ c, i }, extra = '') => ({ i, label: `#${c.num}`, text: c.text, extra });
+  const overlap = [];
+  for (let k = 1; k < live.length; k++) {
+    const by = live[k - 1].c.end - live[k].c.start;
+    if (by > 0.0005) overlap.push(row(live[k - 1], `和下一句重疊 ${by.toFixed(2)} 秒`));
+  }
+  return [
+    { title: '句待確認項目還沒處理', rows: S.cues.map((c, i) => ({ c, i })).filter(x => isReview(x.c) && !x.c.done).map(x => row(x)) },
+    { title: '句的結束時間沒有晚於開始時間', rows: live.filter(x => !(x.c.end > x.c.start)).map(x => row(x)) },
+    { title: '句和下一句的時間重疊', rows: overlap },
+  ].filter(g => g.rows.length);
+}
 function exportSRT() {
-  const pending = S.cues.filter(c => isReview(c) && !c.done).length;
-  if (pending && !confirm(`還有 ${pending} 個待確認項目沒處理，仍要匯出嗎？`)) return;
-  const bad = S.cues.findIndex(c => !(c.end > c.start));
-  if (bad >= 0 && !confirm(`#${S.cues[bad].num} 的結束時間早於開始時間，仍要匯出嗎？`)) return;
+  const groups = exportIssues();
+  if (!groups.length) return downloadSRT();
+  const d = $('#checkDlg');
+  d.innerHTML = `<h2>匯出前檢查</h2>${groups.map(g => `<div class="issue"><b>${g.rows.length} ${g.title}</b><ul>${
+    g.rows.slice(0, 100).map(x => `<li><button data-go="${x.i}"><small>${x.label}</small>${esc(x.text) || '（空白）'}${x.extra ? ` <small>${x.extra}</small>` : ''}</button></li>`).join('')
+  }</ul>${g.rows.length > 100 ? `<small class="dim">只列出前 100 句</small>` : ''}</div>`).join('')}
+    <div class="dim">點一句可以直接跳過去修改。</div>
+    <div class="dlg-foot"><button class="btn" data-export>仍要匯出</button><button class="btn primary" data-close>回去檢查</button></div>`;
+  d.showModal();
+  d.querySelector('[data-close]').focus();
+}
+function downloadSRT() {
   download(S.srtName.replace(/\.srt$/i, '') + '.corrected.srt', buildSRT(), 'application/x-subrip;charset=utf-8');
+  toast('已匯出 SRT');
 }
 function exportRemaining() {
   const items = [];
@@ -1055,6 +1299,22 @@ document.querySelectorAll('.pill input').forEach(inp => inp.addEventListener('ch
 $('#btnExport').onclick = exportSRT;
 $('#btnRemain').onclick = exportRemaining;
 $('#btnBackup').onclick = swapBackup;
+$('#btnUndo').onclick = undo;
+$('#btnRedo').onclick = redo;
+$('#btnSaves').onclick = $('#btnFree').onclick = openSaves;
+$('#btnReplace').onclick = toggleReplace;
+$('#btnReplaceAll').onclick = replaceAll;
+$('#replaceWith').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) replaceAll(); });
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (e.target === d || b?.dataset.close != null) return d.close();
+  if (!b) return;
+  if (b.dataset.go != null) { d.close(); focusCue(+b.dataset.go, { play: true }); }
+  else if (b.dataset.export != null) { d.close(); downloadSRT(); }
+  else if (b.dataset.del) deleteSaves([b.dataset.del], '要刪除這份進度嗎？刪除後無法復原。');
+  else if (b.dataset.delall != null) { const k = listSaves().filter(x => !x.current).map(x => x.key); deleteSaves(k, `要刪除其他 ${k.length} 份進度和備份嗎？刪除後無法復原。\n目前正在校對的進度會保留。`); }
+}));
+renderHistory();
 $('#btnLoop').onclick = toggleLoop;
 $('#speeds').innerHTML = SPEEDS.map(s => `<button data-s="${s}" class="${s === 1 ? 'on' : ''}">${s}×</button>`).join('');
 $('#speeds').onclick = e => { const b = e.target.closest('button'); if (b) setSpeed(+b.dataset.s); };
@@ -1065,7 +1325,7 @@ $('#filters').onclick = e => {
   applyFilter();
 };
 $('#search').oninput = e => { S.query = e.target.value.trim().toLowerCase(); applyFilter(); };
-$('#list').onclick = e => { const r = e.target.closest('.row'); if (r) focusCue(+r.dataset.i, { play: true }); };
+$('#list').onclick = e => { const r = e.target.closest('.row'); if (!r) return; focusCue(+r.dataset.i, { play: true }); if (narrow.matches) $('#editor').scrollIntoView({ block: 'start' }); };
 $('#timeline').onclick = e => {
   const mk = e.target.closest('.mk');
   if (mk) { focusCue(+mk.dataset.i, { play: true }); return; }
@@ -1078,7 +1338,7 @@ $('#autoplay').addEventListener('change', () => $('#pre').dispatchEvent(new Even
 try { const p = JSON.parse(localStorage.getItem('subproof:prefs') || 'null'); if (p) { $('#pre').value = p.pre; $('#post').value = p.post; $('#autoplay').checked = p.autoplay; } } catch (_) {}
 
 const ed = $('#editor');
-ed.addEventListener('input', e => { if (e.target.id === 'edText') setText(e.target.value); });
+ed.addEventListener('input', e => { if (e.target.id === 'edText') setText(e.target.value, { key: 'type' }); });
 ed.addEventListener('change', e => {
   if (e.target.id === 'tStart' || e.target.id === 'tEnd') {
     const t = parseTime(e.target.value), which = e.target.id === 'tStart' ? 'start' : 'end';
@@ -1095,18 +1355,24 @@ ed.addEventListener('click', e => {
   else if (b.id === 'btnRevert') revert();
   else if (b.id === 'btnReplay') playSegment();
   else if (b.id === 'btnMerge') mergeNext();
+  else if (b.id === 'btnSplit') splitCue();
   else if (b.dataset.mergesug != null) mergeNext(+b.dataset.mergesug);
   else if (b.id === 'btnDone') doneAndNext();
-  else if (b.id === 'btnUndone') { const c = S.cues[S.focus]; c.done = false; updateRow(S.focus); renderProgress(); renderEditor(); renderMarkers(); save(); }
+  else if (b.id === 'btnUndone') { const c = S.cues[S.focus]; record('改回未處理', [c]); c.done = false; updateRow(S.focus); renderProgress(); renderEditor(); renderMarkers(); save(); }
 });
 
 document.addEventListener('keydown', e => {
   const inField = /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName);
-  if ($('#help').classList.contains('show')) { if (e.key === 'Escape' || e.key === '?') { $('#help').classList.remove('show'); e.preventDefault(); } return; }
+  if ($('dialog[open]')) { if (e.key === '?' && $('#help').open) { $('#help').close(); e.preventDefault(); } return; }
   if (e.isComposing || e.keyCode === 229) return; // IME composing (注音/倉頡): never steal keys
   const k = e.code;
   const go = fn => { e.preventDefault(); e.stopPropagation(); fn(); };
 
+  const ownUndo = inField && e.target.id !== 'edText'; // search, replace and time fields keep the browser's own undo
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !ownUndo) {
+    if (k === 'KeyZ') return go(e.shiftKey ? redo : undo);
+    if (k === 'KeyY' && !isMac) return go(redo);
+  }
   if (e.key === 'Escape') return go(togglePlay);
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') return go(doneAndNext);
   if (e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -1118,6 +1384,7 @@ document.addEventListener('keydown', e => {
     if (k === 'KeyA') return go(() => applySuggestion());
     if (k === 'KeyZ') return go(revert);
     if (k === 'KeyM') return go(mergeNext);
+    if (k === 'KeyS') return go(splitCue);
     if (k === 'KeyL') return go(toggleLoop);
     if (k === 'Comma') return go(() => stepSpeed(-1));
     if (k === 'Period') return go(() => stepSpeed(1));
@@ -1126,16 +1393,16 @@ document.addEventListener('keydown', e => {
     const m = k.match(/^Digit([1-9])$/); if (m) return go(() => chipByNumber(+m[1]));
   }
   if (!inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    if (e.key === '?') return go(() => $('#help').classList.add('show'));
+    if (e.key === '?') return go(() => $('#help').showModal());
+    if ((e.key === ' ' || e.key === 'Enter') && e.target.closest?.('button, a, summary')) return; // let focused controls work
     if (e.key === ' ') return go(togglePlay);
-    if (e.key === 'ArrowDown' || e.key === 'j') return go(() => focusCue(Math.min(S.cues.length - 1, S.focus + 1)));
-    if (e.key === 'ArrowUp' || e.key === 'k') return go(() => focusCue(Math.max(0, S.focus - 1)));
+    if (e.key === 'ArrowDown' || e.key === 'j') return go(() => stepCue(1));
+    if (e.key === 'ArrowUp' || e.key === 'k') return go(() => stepCue(-1));
     if (e.key === 'Enter' && S.focus >= 0) return go(() => $('#edText')?.focus());
   }
 }, true);
 
-$('#helpBtn').onclick = () => $('#help').classList.add('show');
-$('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.remove('show'); };
+$('#helpBtn').onclick = () => $('#help').showModal();
 $('#helpCard').innerHTML = `<h2>快捷鍵</h2><table>${[
   ['Esc', '播放 / 暫停'],
   [`${MOD}Enter`, '完成這句，跳到下一個未處理的待確認句'],
@@ -1145,16 +1412,19 @@ $('#helpCard').innerHTML = `<h2>快捷鍵</h2><table>${[
   [`${ALT}1 ~ ${ALT}9`, '套用第 N 個候選詞（再按另一個可切換）'],
   [`${ALT}Z`, '還原成 whisper 原句與原時間（合併過的句子會拆回兩句）'],
   [`${ALT}M`, '把下一句合併到這句'],
+  [`${ALT}S`, '從游標處拆成兩句'],
+  [`${MOD}Z / ${isMac ? '⇧⌘Z' : 'Ctrl+Y'}`, '復原 / 重做'],
   [`${ALT}[ / ${ALT}]`, '把目前播放位置設為本句開始 / 結束'],
   [`${ALT}← / ${ALT}→`, '開始時間 −0.1 / +0.1 秒'],
   [`${ALT}⇧← / ${ALT}⇧→`, '結束時間 −0.1 / +0.1 秒'],
   [`${ALT}L`, '循環本句 開 / 關'],
   [`${ALT}, / ${ALT}.`, '放慢 / 加快播放速度'],
   ['↑ ↓ 或 j k', '（不在輸入框時）上一句 / 下一句'],
+  ['Enter', '（在清單裡時）回到文字框修改'],
   ['Space', '（不在輸入框時）播放 / 暫停'],
 ].map(([a, b]) => `<tr><td><kbd>${a}</kbd></td><td>${b}</td></tr>`).join('')}</table>
 <p>快捷鍵在文字框裡也能用。打注音等輸入法選字時不會觸發。進度自動存在這個瀏覽器裡，下次載入同一份 SRT 會詢問是否接續。字幕文字清空的句子，匯出時會刪除。</p>
-<div class="help-foot"><span>字幕校對</span><a href="about.html" target="_blank" rel="noopener">專案說明與開發者資訊 ↗</a></div>`;
+<div class="help-foot"><span>AI 提示詞：<a href="#" class="cp-prompt">複製</a>／<a href="#" class="dl-prompt">下載</a></span><a href="about.html" target="_blank" rel="noopener">專案說明與開發者資訊 ↗</a></div>`;
 
 /* drag & drop anywhere */
 let dragDepth = 0;
@@ -1227,8 +1497,6 @@ async function copyPrompt(e) {
   }
   toast('已複製提示詞，貼給 AI 時記得附上 SRT');
 }
-$('#btnPrompt').onclick = downloadPrompt;
-$('#btnCopyPrompt').onclick = copyPrompt;
 document.addEventListener('click', e => {
   if (e.target.closest('.dl-prompt')) downloadPrompt(e);
   else if (e.target.closest('.cp-prompt')) copyPrompt(e);
