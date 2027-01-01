@@ -49,9 +49,16 @@ before(async () => {
   ws.onmessage = e => { const m = JSON.parse(e.data); pending.get(m.id)?.(m); pending.delete(m.id); };
 });
 after(async () => {
-  ws?.close(); server?.close();
-  if (chrome) { const exited = new Promise(r => chrome.once('exit', r)); chrome.kill(); await exited; }
-  if (profile) rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  server?.close();
+  if (chrome) {
+    const exited = new Promise(r => chrome.once('exit', r));
+    if (ws) send('Browser.close').catch(() => {}); else chrome.kill();
+    await Promise.race([exited, sleep(5000)]);
+    chrome.kill();
+  }
+  ws?.close();
+  // Chrome 的子程序可能還在寫入暫存資料夾，清不掉不影響測試結果
+  if (profile) try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
 });
 beforeEach(async () => {
   const marker = ++id;
