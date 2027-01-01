@@ -185,6 +185,7 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
 .listbar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
 .listbar .count { color: var(--muted); font-size: 12px; margin-left: auto; }
 .listbar input[type=search] { flex: 1 1 120px; min-width: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.notice { background: var(--typo-soft); padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--line); }
 #warn { display: none; background: var(--typo-soft); color: var(--text); padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--line); }
 #warn.show { display: block; }
 .media-warn { background: var(--typo-soft); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.55; }
@@ -286,6 +287,8 @@ textarea#edText:focus { outline: none; border-color: var(--accent); background: 
       <input type="search" id="search" placeholder="搜尋字幕">
       <span class="count" id="count"></span>
     </div>
+    <div class="notice" id="saveWarn" role="alert" hidden><b>進度沒有存進瀏覽器</b>，可能是儲存空間已滿或被瀏覽器封鎖。關閉分頁前請先匯出 SRT，以免修改遺失。</div>
+    <div class="notice" id="backupBar" hidden><span id="backupText"></span> <button class="btn small" id="btnBackup" title="目前的進度會改存成備份，可以再換回來">換成這份進度</button></div>
     <div id="warn"></div>
     <div id="list">
       <div class="empty-list">
@@ -362,20 +365,21 @@ function fmtShort(t) {
 const round3 = t => Math.round(t * 1000) / 1000;
 
 /* ---------------- parsing ---------------- */
+const TIMECODE = /^\s*((?:\d+:)?\d{1,2}:\d{1,2}(?:[,.]\d{1,3})?)\s*-->\s*((?:\d+:)?\d{1,2}:\d{1,2}(?:[,.]\d{1,3})?)(?=\s|$)/;
 function parseSRT(text) {
   text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
-  const out = [];
-  for (const block of text.split(/\n[ \t]*\n/)) {
-    const lines = block.split('\n').filter((l, i, a) => !(l.trim() === '' && (i === 0 || i === a.length - 1)));
-    const ti = lines.findIndex(l => l.includes('-->'));
-    if (ti < 0) continue;
-    const [a, b] = lines[ti].split('-->').map(s => parseTime(s.trim().split(/\s+/)[0]));
-    if (isNaN(a) || isNaN(b)) continue;
-    const n = ti > 0 ? parseInt(lines[ti - 1], 10) : NaN;
-    const body = lines.slice(ti + 1).join('\n').trim();
-    out.push({ num: isNaN(n) ? out.length + 1 : n, start: a, end: b, text: body });
-  }
-  return out;
+  const lines = text.split('\n'), heads = [];
+  // cues are delimited by timecode lines, not blank lines: text may itself contain blank lines
+  lines.forEach((l, i) => {
+    const m = l.match(TIMECODE);
+    if (!m) return;
+    const hasNum = i > 0 && /^\s*\d+\s*$/.test(lines[i - 1]) && heads[heads.length - 1]?.line !== i - 1;
+    heads.push({ line: i, from: hasNum ? i - 1 : i, num: hasNum ? parseInt(lines[i - 1], 10) : NaN, start: parseTime(m[1]), end: parseTime(m[2]) });
+  });
+  return heads.map((h, k) => ({
+    num: isNaN(h.num) ? k + 1 : h.num, start: h.start, end: h.end,
+    text: lines.slice(h.line + 1, heads[k + 1]?.from).join('\n').trim(),
+  }));
 }
 function buildSRT() {
   return S.cues.filter(c => c.text.trim() !== '')
@@ -383,12 +387,31 @@ function buildSRT() {
 }
 function extractJSON(text) {
   text = text.replace(/^﻿/, '');
-  try { return JSON.parse(text); } catch (_) {}
-  // AI often wraps JSON in ``` fences or adds prose — grab the outermost {...} or [...]
-  const a = Math.min(...['{', '['].map(c => { const i = text.indexOf(c); return i < 0 ? Infinity : i; }));
-  const b = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'));
-  if (a < Infinity && b > a) return JSON.parse(text.slice(a, b + 1));
+  try { const d = JSON.parse(text); if (d && typeof d === 'object') return d; } catch (_) {}
+  // AI often wraps JSON in ``` fences or adds prose, and the prose may contain brackets too:
+  // try every balanced {...} / [...] until one looks like a review list
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== '{' && text[i] !== '[') continue;
+    const end = closingBracket(text, i);
+    if (end < 0) continue;
+    try { const d = JSON.parse(text.slice(i, end + 1)); if (isItemList(d)) return d; } catch (_) {}
+  }
   throw new Error('不是有效的 JSON');
+}
+function isItemList(d) {
+  if (Array.isArray(d)) return d.length > 0 && d.every(x => x && typeof x === 'object' && !Array.isArray(x));
+  return [d.items, d.reviews, d.list].some(Array.isArray);
+}
+function closingBracket(text, from) {
+  let depth = 0, inStr = false;
+  for (let i = from; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) { if (ch === '\\') i++; else if (ch === '"') inStr = false; }
+    else if (ch === '"') inStr = true;
+    else if (ch === '{' || ch === '[') depth++;
+    else if ((ch === '}' || ch === ']') && --depth === 0) return i;
+  }
+  return -1;
 }
 
 /* ---------------- text diff / similarity ---------------- */
@@ -447,6 +470,12 @@ function normItem(it) {
     cur: it.target || '',
   };
 }
+// AI may output numbers where text is expected (e.g. a cue that is just "100")
+function textFields(it) {
+  const out = { ...it };
+  for (const k of ['original', 'target', 'suggestion', 'note', 'reason']) out[k] = it[k] == null ? '' : String(it[k]);
+  return out;
+}
 function matchItem(it) {
   const idxRaw = it.index ?? it.id ?? it.seq;
   const idx = idxRaw == null ? -1 : S.cues.findIndex(c => c.num === parseInt(idxRaw, 10));
@@ -478,8 +507,9 @@ function matchItem(it) {
 function applyItems(items) {
   S.cues.forEach(c => { c.reviews = []; c.done = false; });
   S.unmatched = [];
-  for (const it of items) {
-    if (!it || typeof it !== 'object') continue;
+  for (const raw of items) {
+    if (!raw || typeof raw !== 'object') continue;
+    const it = textFields(raw);
     const i = matchItem(it);
     if (i < 0) S.unmatched.push(it); else S.cues[i].reviews.push(normItem(it));
   }
@@ -496,14 +526,46 @@ function save() {
 function saveNow() {
   clearTimeout(save._t); save._t = null;
   if (!S.key) return;
-  {
-    try {
-      localStorage.setItem(S.key, JSON.stringify({
-        v: 1, savedAt: Date.now(), focus: S.focus, unmatched: S.unmatched,
-        cues: S.cues.map(c => ({ n: c.num, s: c.start, e: c.end, t: c.text, o: c.o, r: c.reviews, d: c.done, ...(c.parts ? { p: c.parts } : {}) })),
-      }));
-    } catch (e) { console.warn('save failed', e); }
-  }
+  try {
+    localStorage.setItem(S.key, JSON.stringify(snapshot()));
+    $('#saveWarn').hidden = true;
+  } catch (e) { console.warn('save failed', e); $('#saveWarn').hidden = false; }
+}
+function snapshot() {
+  return {
+    v: 1, savedAt: Date.now(), focus: S.focus, unmatched: S.unmatched,
+    cues: S.cues.map(c => ({ n: c.num, s: c.start, e: c.end, t: c.text, o: c.o, r: c.reviews, d: c.done, ...(c.parts ? { p: c.parts, b: c.base } : {}) })),
+  };
+}
+function restoreSnapshot(d) {
+  S.cues = d.cues.map(c => ({ num: c.n, start: c.s, end: c.e, text: c.t, o: c.o, reviews: c.r || [], done: !!c.d, ...(c.p ? { parts: c.p, base: c.b } : {}) }));
+  S.unmatched = d.unmatched || [];
+  S.focus = Math.min(d.focus ?? -1, S.cues.length - 1);
+}
+/* 選擇「重新開始」時，舊進度留一份備份，可以隨時和目前的進度互換 */
+const backupKey = key => key.replace(/^subproof:/, 'subproof-backup:');
+const hasWork = d => d.cues.some(c => c.d || c.p || c.t !== c.o.text || c.s !== c.o.start || c.e !== c.o.end);
+function backupSaved(key, d) {
+  if (!hasWork(d)) return true; // nothing to lose; keep any earlier backup
+  try { localStorage.setItem(backupKey(key), JSON.stringify(d)); return true; } catch (_) { return false; }
+}
+function renderBackup() {
+  const d = S.key && loadSaved(backupKey(S.key));
+  $('#backupBar').hidden = !d;
+  if (d) $('#backupText').textContent = `這份字幕有另一份進度備份（${new Date(d.savedAt).toLocaleString()}）。`;
+}
+function swapBackup() {
+  const d = loadSaved(backupKey(S.key)); if (!d) return;
+  const cur = snapshot();
+  try {
+    if (hasWork(cur)) localStorage.setItem(backupKey(S.key), JSON.stringify(cur));
+    else localStorage.removeItem(backupKey(S.key));
+  } catch (_) { toast('瀏覽器空間不足，無法切換，兩份進度都維持原樣', 4000); return; }
+  const focus = d.focus ?? -1;
+  restoreSnapshot(d);
+  S.focus = -1; afterDataChange(); renderEditor(); saveNow(); renderBackup();
+  if (focus >= 0) focusCue(Math.min(focus, S.cues.length - 1), { play: false });
+  toast('已換成備份的進度');
 }
 function loadSaved(key) {
   try { const d = JSON.parse(localStorage.getItem(key) || 'null'); return d && d.v === 1 ? d : null; } catch (_) { return null; }
@@ -523,6 +585,7 @@ async function handleFiles(files) {
   }
 }
 function setPill(id, name) { const p = $(id); p.classList.add('ok'); p.querySelector('span').textContent = name; p.title = name; }
+function clearPill(id) { const p = $(id); p.classList.remove('ok'); p.querySelector('span').textContent = '選擇檔案'; p.title = ''; }
 
 function loadMedia(f) {
   if (video.src) URL.revokeObjectURL(video.src);
@@ -556,28 +619,32 @@ async function checkVbrMp3(f) {
 function loadSRT(name, text) {
   const parsed = parseSRT(text);
   if (!parsed.length) { toast('這個 SRT 裡讀不到字幕'); return; }
+  if (save._t) saveNow(); // flush pending edits of the current file before switching
   S.srtName = name;
   S.key = 'subproof:' + name + ':' + hash(text);
   const saved = loadSaved(S.key);
   let restored = false;
-  if (saved && confirm(`找到「${name}」上次的校對進度（${new Date(saved.savedAt).toLocaleString()}）。\n要接著上次的進度嗎？\n\n按「取消」會從原始字幕重新開始。`)) {
-    S.cues = saved.cues.map(c => ({ num: c.n, start: c.s, end: c.e, text: c.t, o: c.o, reviews: c.r || [], done: !!c.d, ...(c.p ? { parts: c.p } : {}) }));
-    S.unmatched = saved.unmatched || [];
-    S.focus = Math.min(saved.focus ?? -1, S.cues.length - 1);
+  let resume = saved && confirm(`找到「${name}」上次的校對進度（${new Date(saved.savedAt).toLocaleString()}）。\n要接著上次的進度嗎？\n\n按「取消」會從原始字幕重新開始，上次的進度會留一份備份。`);
+  if (saved && !resume && !backupSaved(S.key, saved))
+    resume = !confirm('瀏覽器空間不足，無法備份上次的進度。\n仍要重新開始嗎？上次的進度會消失。\n\n按「取消」會接著上次的進度。');
+  if (resume) {
+    restoreSnapshot(saved);
     restored = true;
     if (S.cues.some(c => c.reviews.length)) setPill('#pJson', '已從上次進度還原');
   } else {
     S.cues = parsed.map(c => ({ ...c, o: { start: c.start, end: c.end, text: c.text }, reviews: [], done: false }));
     S.unmatched = []; S.focus = -1;
+    if (!S.pendingItems) clearPill('#pJson'); // the previous list does not apply to this SRT
   }
   setPill('#pSrt', name);
+  renderBackup();
   if (S.pendingItems) {
     const hasReviews = S.cues.some(c => c.reviews.length);
     if (!restored || !hasReviews || confirm('已載入的待確認 JSON 要取代上次進度裡的待確認清單嗎？\n（文字修改會保留）')) applyItems(S.pendingItems);
     S.pendingItems = null;
   }
   afterDataChange();
-  if (S.focus < 0) { const n = nextPending(-1); if (n >= 0) focusCue(n, { play: false }); }
+  if (S.focus < 0) { const n = nextPending(-1); if (n >= 0) focusCue(n, { play: false }); else renderEditor(); }
   else focusCue(S.focus, { play: false });
 }
 
@@ -704,7 +771,7 @@ function renderEditor() {
     if (r.type === 'merge') return `<div class="rv merge">
       <div class="note"><span class="badge merge">${TYPE_LABEL.merge}</span> ${esc(r.note) || 'AI 認為這句和下一句是同一句話'}</div>
       <div class="cmp">
-        <span class="lab">合併後</span>${next ? `<span class="txt">${esc(r.suggestion || joinText(c.text, next.text))}</span><button class="btn small" data-mergesug="${ri}">合併 <kbd>${ALT}M</kbd></button>`
+        <span class="lab">合併後</span>${next ? `<span class="txt">${esc(mergedText(c, next, r))}</span><button class="btn small" data-mergesug="${ri}">合併 <kbd>${ALT}M</kbd></button>`
           : `<span class="none">已經是最後一句，沒有下一句可以合併</span><span></span>`}
       </div></div>`;
     const sug = r.suggestion;
@@ -839,7 +906,8 @@ function chipByNumber(n) {
 }
 function applySuggestion(ri) {
   const c = S.cues[S.focus]; if (!c) return;
-  const r = ri != null ? c.reviews[ri] : c.reviews.find(r => r.suggestion);
+  const r = ri != null ? c.reviews[ri] : c.reviews.find(r => r.type !== 'merge' && r.suggestion) || c.reviews.find(r => r.type === 'merge');
+  if (r?.type === 'merge') return mergeNext(c.reviews.indexOf(r)); // its suggestion covers the next cue too
   if (!r || !r.suggestion) { toast('這句沒有 AI 建議'); return; }
   setText(r.suggestion);
 }
@@ -852,23 +920,30 @@ function revert() {
   $('#edText')?.focus();
 }
 function joinText(a, b) { return [a.trim(), b.trim()].filter(Boolean).join(' '); }
+// edited by hand, compared with the original (or with the merge result for merged cues)
+const isTouched = c => c.text !== (c.base ?? c.o.text);
+// the AI's merged sentence is only used while neither half has been edited, so edits are never overwritten
+function mergedText(a, b, r) {
+  return r?.type === 'merge' && r.suggestion && !isTouched(a) && !isTouched(b) ? r.suggestion.trim() : joinText(a.text, b.text);
+}
 function mergeNext(ri) {
   const i = S.focus, a = S.cues[i], b = S.cues[i + 1];
   if (!a) return;
   if (!b) { toast('已經是最後一句，沒有下一句可以合併'); return; }
   // a "merge" item on this cue is resolved by merging; its suggestion already covers both halves
   const mr = ri != null ? a.reviews[ri] : a.reviews.find(r => r.type === 'merge' && r.suggestion);
-  const text = mr?.type === 'merge' && mr.suggestion ? mr.suggestion.trim() : joinText(a.text, b.text);
+  const text = mergedText(a, b, mr);
   // other AI suggestions are whole-sentence: extend each with the other half's current text
   const reviews = [
     ...a.reviews.filter(r => r.type !== 'merge').map(r => ({ ...r, suggestion: r.suggestion && joinText(r.suggestion, b.text) })),
-    ...b.reviews.map(r => ({ ...r, suggestion: r.suggestion && joinText(a.text, r.suggestion) })),
+    // a chained merge suggestion would drop edits made to b, so clear it in that case
+    ...b.reviews.map(r => ({ ...r, suggestion: r.type === 'merge' && isTouched(b) ? '' : r.suggestion && joinText(a.text, r.suggestion) })),
   ];
   const rv = [{ ...a, reviews: a.reviews.filter(r => r.type !== 'merge') }, b].filter(isReview);
   const merged = {
     num: a.num, start: Math.min(a.start, b.start), end: Math.max(a.end, b.end), text,
     o: { start: a.o.start, end: b.o.end, text: joinText(a.o.text, b.o.text) },
-    reviews, done: rv.length > 0 && rv.every(c => c.done),
+    base: text, reviews, done: rv.length > 0 && rv.every(c => c.done),
     parts: [structuredClone(a), structuredClone(b)], // kept so the merge can be undone
   };
   S.cues.splice(i, 2, merged);
@@ -979,6 +1054,7 @@ function updateNowPlaying(t) {
 document.querySelectorAll('.pill input').forEach(inp => inp.addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; }));
 $('#btnExport').onclick = exportSRT;
 $('#btnRemain').onclick = exportRemaining;
+$('#btnBackup').onclick = swapBackup;
 $('#btnLoop').onclick = toggleLoop;
 $('#speeds').innerHTML = SPEEDS.map(s => `<button data-s="${s}" class="${s === 1 ? 'on' : ''}">${s}×</button>`).join('');
 $('#speeds').onclick = e => { const b = e.target.closest('button'); if (b) setSpeed(+b.dataset.s); };
@@ -1065,7 +1141,7 @@ $('#helpCard').innerHTML = `<h2>快捷鍵</h2><table>${[
   [`${MOD}Enter`, '完成這句，跳到下一個未處理的待確認句'],
   [`${ALT}↓ / ${ALT}↑`, '下一個 / 上一個待確認句'],
   [`${ALT}R`, '從本句開頭重播'],
-  [`${ALT}A`, '採用 AI 整句建議'],
+  [`${ALT}A`, '採用 AI 整句建議（只有合併建議時，會直接合併）'],
   [`${ALT}1 ~ ${ALT}9`, '套用第 N 個候選詞（再按另一個可切換）'],
   [`${ALT}Z`, '還原成 whisper 原句與原時間（合併過的句子會拆回兩句）'],
   [`${ALT}M`, '把下一句合併到這句'],
